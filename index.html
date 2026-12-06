@@ -1,0 +1,787 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0f6b53">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Kharcha">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>Kharcha</title>
+<style>
+:root{--bg:#f3f6f5;--card:#fff;--ink:#16231f;--mute:#5b6a65;--line:#dbe4e0;--brand:#0f6b53;--brand2:#e4f3ee;--warn:#9a5b00;--warnbg:#fff3d9;--bad:#b3261e;--good:#17803d}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",sans-serif;background:var(--bg);color:var(--ink);padding-bottom:calc(72px + env(safe-area-inset-bottom))}
+header{position:sticky;top:0;z-index:5;background:var(--brand);color:#fff;padding:calc(10px + env(safe-area-inset-top)) 16px 10px;display:flex;justify-content:space-between;align-items:center}
+header b{font-size:19px;letter-spacing:.3px}
+.sync{font-size:12px;background:rgba(255,255,255,.18);border:0;color:#fff;border-radius:999px;padding:4px 10px}
+main{max-width:640px;margin:0 auto;padding:14px}
+nav{position:fixed;left:0;right:0;bottom:0;z-index:5;background:#fff;border-top:1px solid var(--line);display:flex;justify-content:center;padding-bottom:env(safe-area-inset-bottom)}
+nav button{flex:1;max-width:130px;border:0;background:none;padding:9px 2px 8px;font-size:12px;color:var(--mute);display:flex;flex-direction:column;align-items:center;gap:1px}
+nav button span{font-size:19px;line-height:1.1}
+nav button.on{color:var(--brand);font-weight:700}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
+h2{font-size:17px;margin:0 0 8px}
+h3{font-size:14px;margin:14px 0 6px;color:var(--mute);text-transform:uppercase;letter-spacing:.4px}
+p{margin:6px 0}
+.sub,.small{color:var(--mute);font-size:13px}
+.seg{display:flex;background:#e3eae7;border-radius:12px;padding:3px;margin-bottom:12px}
+.seg button{flex:1;border:0;background:none;padding:9px;border-radius:10px;font-size:15px;color:var(--mute)}
+.seg button.on{background:#fff;color:var(--brand);font-weight:700;box-shadow:0 1px 3px rgba(0,0,0,.1)}
+.in{width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:10px;font:inherit;background:#fff;color:var(--ink)}
+.in:focus{outline:2px solid var(--brand);border-color:var(--brand)}
+.in.need{border-color:#e0a030;background:#fffaf0}
+textarea.in{resize:vertical;min-height:84px}
+label{display:block;font-size:12px;color:var(--mute);font-weight:600}
+label .in{margin-top:3px;font-weight:400;font-size:16px;color:var(--ink)}
+.big{font-size:30px;font-weight:700;text-align:left;padding:12px 14px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.chips{display:flex;flex-wrap:wrap;gap:7px;margin:6px 0 4px}
+.chip{border:1px solid var(--line);background:#fff;border-radius:999px;padding:10px 14px;min-height:44px;font-size:14px;color:var(--ink)}
+.chip.on{background:var(--brand);border-color:var(--brand);color:#fff;font-weight:600}
+.btn{border:1px solid var(--line);background:#fff;border-radius:11px;padding:11px 16px;font:inherit;font-weight:600;color:var(--ink)}
+.btn.primary{background:var(--brand);border-color:var(--brand);color:#fff}
+.btn.danger{color:var(--bad)}
+.btn.small{padding:7px 11px;font-size:14px}
+.btn:disabled{opacity:.45}
+.btn.block{width:100%;margin-top:10px;padding:14px;font-size:17px}
+.lnk{background:none;border:0;color:var(--brand);font:inherit;font-size:14px;padding:6px 0;text-decoration:underline}
+.row{display:flex;gap:8px;align-items:center}
+.between{justify-content:space-between}
+.dcard{border:1px solid var(--line);border-radius:12px;padding:10px;margin:10px 0;background:#fcfdfc}
+.hint{font-size:12.5px;color:var(--warn);background:var(--warnbg);border-radius:8px;padding:6px 9px;margin-top:8px}
+.assume{color:var(--warn);font-weight:700;font-size:11px;background:var(--warnbg);border-radius:6px;padding:0 5px}
+.note{font-size:13.5px;border-radius:10px;padding:9px 11px;margin:8px 0;background:var(--brand2)}
+.note.warn{background:var(--warnbg);color:#5c3900}
+.note.bad{background:#fde8e6;color:#7a1710}
+.ex{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.ex button{background:var(--brand2);border:0;border-radius:8px;padding:6px 9px;font-size:13px;color:var(--brand);text-align:left}
+.ent{display:flex;justify-content:space-between;gap:10px;padding:11px 2px;border-bottom:1px solid var(--line);cursor:pointer}
+.ent:last-child{border-bottom:0}
+.ent .a{font-weight:700;white-space:nowrap}
+.ent .m{font-size:12.5px;color:var(--mute)}
+.day{font-size:12px;font-weight:700;color:var(--mute);margin:12px 2px 2px;display:flex;justify-content:space-between}
+.bar{height:9px;background:#e8efec;border-radius:6px;overflow:hidden;margin-top:4px}
+.bar i{display:block;height:100%;background:var(--brand);border-radius:6px}
+.big2{font-size:30px;font-weight:800}
+.modal{position:fixed;inset:0;background:rgba(10,20,16,.5);z-index:20;display:flex;align-items:flex-end;justify-content:center}
+.sheet{background:#fff;width:100%;max-width:640px;max-height:92vh;overflow:auto;border-radius:18px 18px 0 0;padding:16px;padding-bottom:calc(20px + env(safe-area-inset-bottom))}
+.toast{position:fixed;left:12px;right:12px;bottom:calc(84px + env(safe-area-inset-bottom));max-width:616px;margin:auto;background:#16231f;color:#fff;border-radius:12px;padding:12px 14px;display:flex;justify-content:space-between;gap:10px;align-items:center;z-index:30;font-size:14.5px}
+.toast button{background:#f4c24b;border:0;border-radius:8px;padding:6px 12px;font-weight:700}
+.lrow{display:grid;grid-template-columns:1fr;gap:6px;padding:10px 0;border-bottom:1px solid var(--line)}
+.kv{display:flex;justify-content:space-between;gap:10px;padding:6px 0;font-size:14.5px}
+.mono{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;word-break:break-all}
+@media(min-width:700px){.sheet{border-radius:18px;margin:auto}.modal{align-items:center}}
+</style>
+</head>
+<body>
+<header><b>Kharcha</b><button class="sync" id="sync" onclick="syncTap()"></button></header>
+<main id="view"></main>
+<nav id="tabs"></nav>
+<div id="modal"></div>
+<div id="toast"></div>
+<script>
+'use strict';
+/* ====================== basics ====================== */
+const VERSION = '1.1';
+const KEY = 'kharcha_v1';
+const $ = id => document.getElementById(id);
+const num = v => Number(String(v == null ? '' : v).replace(/[₹,\s]/g, ''));
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+const pad = n => String(n).padStart(2, '0');
+const iso = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+const todayIso = () => iso(new Date());
+const parseIso = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
+const addDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
+const inr = n => '₹' + Number(n || 0).toLocaleString('en-IN', { maximumFractionDigits: 2 });
+const ymOf = s => s.slice(0, 7);
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+const ymLabel = ym => MONTHS[Number(ym.slice(5)) - 1] + ' ' + ym.slice(0, 4);
+const shiftYm = (ym, n) => { const d = new Date(Number(ym.slice(0, 4)), Number(ym.slice(5)) - 1 + n, 1); return d.getFullYear() + '-' + pad(d.getMonth() + 1); };
+const mem = {};
+const store = {
+  get() { try { return localStorage.getItem(KEY); } catch (e) { return mem[KEY] || null; } },
+  set(v) { try { localStorage.setItem(KEY, v); } catch (e) { mem[KEY] = v; } }
+};
+
+/* ====================== defaults ====================== */
+const DEF = {
+  categories: [
+    { n: 'Groceries', k: 'grocery,groceries,kirana,ration,atta,dal,rice,oil,milk,doodh,dmart,bigbasket,blinkit,zepto,instamart,jiomart,supermarket,किराना,राशन,आटा,दूध' },
+    { n: 'Vegetables & fruits', k: 'sabzi,sabji,subzi,vegetable,vegetables,veggies,fruit,fruits,phal,सब्जी,फल' },
+    { n: 'Dining & delivery', k: 'restaurant,dinner,lunch,breakfast,cafe,coffee,chai,swiggy,zomato,pizza,burger,dining,biryani,खाना,होटल' },
+    { n: 'Fuel', k: 'petrol,diesel,fuel,cng,पेट्रोल,डीजल' },
+    { n: 'Transport', k: 'uber,ola,rapido,auto,cab,taxi,metro,bus,fastag,toll,parking' },
+    { n: 'Utilities & bills', k: 'electricity,bijli,light bill,water bill,gas,cylinder,lpg,broadband,wifi,internet,recharge,mobile bill,phone bill,postpaid,dth,tata play,jio,airtel,बिजली,रिचार्ज' },
+    { n: 'Rent & society', k: 'rent,kiraya,maintenance,society,किराया' },
+    { n: 'Household help', k: 'maid,bai,cook,driver,kaamwali,dhobi,ironing,cleaning,safai,सफाई' },
+    { n: 'Medical', k: 'doctor,medicine,medicines,pharmacy,medical,chemist,hospital,lab,clinic,dental,dawai,apollo,दवाई,डॉक्टर' },
+    { n: 'Education', k: 'school,fees,fee,tuition,college,books,course,coaching,स्कूल,फीस' },
+    { n: 'Shopping', k: 'amazon,flipkart,myntra,ajio,clothes,shirt,shoes,mall,shopping,kapde,electronics,कपड़े' },
+    { n: 'Travel', k: 'flight,hotel,train,irctc,makemytrip,mmt,goibibo,holiday,trip,vacation,airbnb,booking' },
+    { n: 'Entertainment', k: 'movie,netflix,prime,hotstar,spotify,bookmyshow,game,concert,subscription,ott' },
+    { n: 'Insurance', k: 'insurance,premium,lic,policy' },
+    { n: 'Gifts & donations', k: 'gift,donation,daan,temple,mandir,shagun,birthday,दान,मंदिर' },
+    { n: 'Repairs & home', k: 'plumber,electrician,repair,carpenter,painter,furniture,mistri,paint' },
+    { n: 'Personal care', k: 'salon,haircut,spa,parlour,gym,grooming' },
+    { n: 'Tax & government', k: 'gst,tax,income tax,challan,property tax,stamp' },
+    { n: 'Other', k: '' }
+  ],
+  methods: [
+    { n: 'Cash', t: 'cash', a: 'cash,naqad,नकद' },
+    { n: 'UPI', t: 'upi', a: 'upi,gpay,google pay,phonepe,paytm,bhim' }
+  ],
+  people: []
+};
+const GENERIC = new Set(['card', 'credit', 'debit', 'bank', 'hdfc', 'icici', 'axis', 'sbi', 'kotak', 'amex', 'visa', 'master', 'mastercard', 'rupay', 'metal', 'edition']);
+const STOP = new Set(['paid', 'pay', 'spent', 'spend', 'for', 'on', 'by', 'via', 'using', 'from', 'the', 'and', 'with', 'bought', 'buy', 'purchase', 'purchased', 'bill', 'today', 'yesterday', 'aaj', 'kal', 'rupees', 'was', 'got', 'gave', 'given', 'card', 'cash', 'upi', 'our', 'her', 'his', 'one', 'some', 'rs', 'inr']);
+
+/* ====================== state ====================== */
+function fresh() {
+  return { v: 1, modules: {}, entries: {}, lists: { value: JSON.parse(JSON.stringify(DEF)), updated: 0, dirty: false }, me: '', cfg: { url: '', key: '' }, cursor: 0, lastSync: 0, last: { method: '', category: '' }, learn: {}, setup: false, join: false };
+}
+function load() {
+  try { const r = store.get(); if (r) return Object.assign(fresh(), JSON.parse(r)); } catch (e) { /* ignore */ }
+  return fresh();
+}
+let S = load();
+let saveT;
+function save() { clearTimeout(saveT); saveT = setTimeout(() => store.set(JSON.stringify(S)), 150); }
+function saveNow() { clearTimeout(saveT); store.set(JSON.stringify(S)); }
+const L = () => S.lists.value;
+const toks = s => String(s || '').split(',').map(x => x.trim().toLowerCase()).filter(Boolean);
+const live = () => Object.values(S.entries).filter(e => !e.deleted);
+const U = { tab: 'add', mode: 'quick', month: '', q: '', text: '', drafts: [], form: null, edit: null, syncing: false, err: '', lastSaved: [], lastDeleted: null, install: null, joinMsg: '' };
+const MODULES = [];
+window.Kharcha = { registerModule(m) { MODULES.push(m); render(); }, get state() { return S; }, liveEntries: live, inr, sync: () => sync(true),
+  getModuleData(id) { const m = S.modules && S.modules[id]; return m && m.value != null ? JSON.parse(JSON.stringify(m.value)) : null; },
+  setModuleData(id, obj) { if (!/^[\w-]{1,30}$/.test(id)) return; S.modules = S.modules || {}; S.modules[id] = { value: JSON.parse(JSON.stringify(obj)), updated: Date.now(), dirty: true }; save(); schedSync(); },
+  rerender() { render(); } };
+
+/* ====================== text understanding (no AI, no internet) ====================== */
+const rxEsc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const rxCache = {};
+function has(t, kw) {
+  let r = rxCache[kw];
+  if (!r) r = rxCache[kw] = new RegExp('(^|[^\\p{L}\\p{M}\\p{N}])' + rxEsc(kw) + '(?![\\p{L}\\p{M}\\p{N}])', 'iu');
+  return r.test(t);
+}
+function norm(t) {
+  return String(t).replace(/[०-९]/g, c => '०१२३४५६७८९'.indexOf(c)).replace(/[‘’]/g, "'").toLowerCase().trim();
+}
+const MULT = { k: 1e3, thousand: 1e3, hazar: 1e3, hazaar: 1e3, 'हज़ार': 1e3, 'हजार': 1e3, sau: 100, saw: 100, 'सौ': 100, lakh: 1e5, lakhs: 1e5, lac: 1e5, lacs: 1e5, 'लाख': 1e5, cr: 1e7, crore: 1e7, 'करोड़': 1e7 };
+const UNIT = /^(kg|kgs|kilo|kilos|g|gm|gms|gram|grams|ltr|ltrs|litre|litres|liter|liters|l|ml|pcs|pc|piece|pieces|packet|packets|dozen|items|item|people|persons|person|bottles|bottle|plates|plate|days|day|hours|hour|hrs|hr|min|mins|minutes|year|years|months|month|am|pm|st|nd|rd|th|km|kms|%)(?![\p{L}])/iu;
+
+const NUMW = { ek: 1, do: 2, teen: 3, char: 4, chaar: 4, paanch: 5, panch: 5, chhe: 6, chah: 6, saat: 7, aath: 8, nau: 9, das: 10, 'एक': 1, 'दो': 2, 'तीन': 3, 'चार': 4, 'पांच': 5, 'पाँच': 5, 'छह': 6, 'सात': 7, 'आठ': 8, 'नौ': 9, 'दस': 10 };
+const BIGW = '(?:sau|saw|hazaar|hazar|lakhs?|lacs?|crore|सौ|हज़ार|हजार|लाख|करोड़)';
+function wordsToDigits(t) {
+  let s = t.replace(new RegExp('(^|[^\\p{L}\\p{N}])(' + Object.keys(NUMW).join('|') + ')\\s+(?=' + BIGW + '(?![\\p{L}]))', 'giu'), (m, a, w) => a + NUMW[w.toLowerCase()] + ' ');
+  s = s.replace(new RegExp('(^|[^\\p{L}\\p{N}])(' + BIGW + ')(?![\\p{L}])', 'giu'), (m, a, w, off) => /\d\s*$/.test(s.slice(0, off + a.length)) ? m : a + '1 ' + w);
+  return s;
+}
+function amounts(t) {
+  const s = wordsToDigits(t).replace(/(\d),(?=\d{2,3}(?!\d))/g, '$1');
+  const re = /(₹|rs\.?|inr|rupees?|रु\.?|रुपये|रुपए)?\s*(\d+(?:\.\d+)?)(?:\s*(k|thousand|sau|saw|सौ|hazaar|hazar|lakhs?|lacs?|crore|cr|हज़ार|हजार|लाख|करोड़)(?![\p{L}]))?/giu;
+  const out = [];
+  let m;
+  while ((m = re.exec(s))) {
+    const num = parseFloat(m[2]);
+    const mult = m[3] ? (MULT[m[3].toLowerCase()] || 1) : 1;
+    const after = s.slice(re.lastIndex);
+    const before = s.slice(Math.max(0, m.index - 10), m.index + (m[1] ? m[1].length : 0));
+    const pfx = !!m[1] && !/\p{L}/u.test(s.charAt(m.index - 1) || ' ');
+    const cur = pfx || /^\s*(rs\b|rupees|rupaye|rupay|रुपये|रुपए|\/-)/i.test(after);
+    if (UNIT.test(after.trimStart())) continue;
+    if (/^\s*[\/]/.test(after) && !/^\s*\/-/.test(after)) continue;
+    if (/[\/]\s*$/.test(before)) continue;
+    const digits = m[2].replace('.', '').length;
+    if (!cur && /(^|[^\p{L}])(x+|ending|last|no\.?|#)\s*$/iu.test(before) && digits >= 3) continue;
+    if (!cur && !m[3] && digits >= 8) continue;
+    out.push({ v: Math.round(num * mult * 100) / 100, cur });
+  }
+  return out;
+}
+function pickAmount(t) {
+  let c = amounts(t);
+  if (c.length > 1) { const f = c.filter(x => !(x.v >= 1990 && x.v <= 2100 && !x.cur)); if (f.length) c = f; }
+  if (!c.length) return { v: 0, multi: false };
+  const cur = c.filter(x => x.cur);
+  const pool = cur.length ? cur : c;
+  const v = Math.max(...pool.map(x => x.v));
+  const distinct = new Set(pool.map(x => x.v)).size > 1;
+  return { v, multi: distinct };
+}
+const MON = { jan: 0, feb: 1, mar: 2, apr: 3, may: 4, jun: 5, jul: 6, aug: 7, sep: 8, oct: 9, nov: 10, dec: 11 };
+const DOWN = { sunday: 0, monday: 1, tuesday: 2, wednesday: 3, thursday: 4, friday: 5, saturday: 6 };
+function mkDate(y, mo, d, today) {
+  if (mo < 0 || mo > 11 || d < 1 || d > 31) return null;
+  let yr = y == null ? today.getFullYear() : (y < 100 ? 2000 + y : y);
+  let dt = new Date(yr, mo, d);
+  if (dt.getMonth() !== mo) return null;
+  if (y == null && dt > today) dt = new Date(yr - 1, mo, d);
+  return dt;
+}
+function parseDate(t, today) {
+  let rest = t, d = null, note = '', m;
+  const cut = x => { rest = rest.replace(x[0], ' '); };
+  if ((m = /\bday before yesterday\b|\bparso\b|परसों/.exec(rest))) { d = addDays(today, -2); cut(m); }
+  else if ((m = /\byesterday\b|\bkal\b|कल|\blast night\b/.exec(rest))) { d = addDays(today, -1); if (/kal|कल/.test(m[0])) note = '"kal" was read as yesterday'; cut(m); }
+  else if ((m = /\btoday\b|\baaj\b|आज|\btonight\b/.exec(rest))) { d = new Date(today); cut(m); }
+  else if ((m = /\b(\d{1,2})(?:st|nd|rd|th)?\s*(?:of\s+)?(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?(?:,?\s*((?:19|20)\d\d)(?!\d))?/.exec(rest))) {
+    const x = mkDate(m[3] ? Number(m[3]) : null, MON[m[2]], Number(m[1]), today); if (x) { d = x; cut(m); }
+  }
+  else if ((m = /\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s+(\d{1,2})(?!\d)(?:st|nd|rd|th)?(?:,?\s*((?:19|20)\d\d)(?!\d))?/.exec(rest))) {
+    const x = mkDate(m[3] ? Number(m[3]) : null, MON[m[1]], Number(m[2]), today); if (x) { d = x; cut(m); }
+  }
+  else if ((m = /\b(\d{1,2})[\/\-](\d{1,2})(?:[\/\-](\d{2,4}))?\b/.exec(rest))) {
+    const x = mkDate(m[3] ? Number(m[3]) : null, Number(m[2]) - 1, Number(m[1]), today); if (x) { d = x; cut(m); }
+  }
+  else if ((m = /\b(?:on\s+|last\s+)?(sunday|monday|tuesday|wednesday|thursday|friday|saturday)\b/.exec(rest))) {
+    d = addDays(today, -((today.getDay() - DOWN[m[1]] + 7) % 7)); cut(m);
+  }
+  return { date: d || new Date(today), found: !!d, rest, note };
+}
+function bestByName(t, items, names) {
+  let best = null, len = 0;
+  for (const it of items) for (const n of names(it)) { const k = n.toLowerCase(); if (k && k.length > len && has(t, k)) { best = it; len = k.length; } }
+  return best;
+}
+const findMethod = t => bestByName(t, L().methods, m => [m.n, ...toks(m.a)]);
+const findPerson = t => bestByName(t, L().people, p => [p.n, ...toks(p.a)]);
+function findCategory(t) {
+  let best = '', bs = 0;
+  for (const c of L().categories) {
+    let s = 0;
+    for (const k of toks(c.k)) if (has(t, k)) s += 2 + Math.min(k.length, 10) / 10;
+    if (c.n && has(t, c.n.toLowerCase())) s += 2;
+    for (const w in S.learn) if (S.learn[w] === c.n && has(t, w)) s += 1.5;
+    if (s > bs) { bs = s; best = c.n; }
+  }
+  return best;
+}
+function listWords() {
+  const w = new Set();
+  [...L().methods, ...L().people].forEach(x => [x.n, ...toks(x.a)].forEach(n => n.toLowerCase().split(/\s+/).forEach(p => w.add(p))));
+  return w;
+}
+function blankDraft() {
+  return { amount: '', category: '', method: S.last.method || '', who: S.me, date: todayIso(), note: '', hints: [], assumedMethod: false };
+}
+function parseText(raw) {
+  const text = norm(raw);
+  if (!text) return [];
+  const today = new Date(); today.setHours(0, 0, 0, 0);
+  const dt = parseDate(text, today);
+  const gMethod = findMethod(text), gPerson = findPerson(text);
+  const cardWord = /\bcard\b/.test(text);
+  const segs = dt.rest.split(/;|\n|,\s+|,(?=\p{L})|\s+(?:and|aur|और|plus)\s+|\s*\+\s*/u).map(s => s.trim()).filter(Boolean);
+  const withAmt = segs.filter(s => amounts(s).length);
+  const parts = withAmt.length >= 2 ? withAmt : [dt.rest];
+  return parts.map(seg => {
+    const d = blankDraft();
+    const a = pickAmount(seg);
+    d.amount = a.v ? String(a.v) : '';
+    d.date = iso(dt.date);
+    d.category = findCategory(seg);
+    const m = findMethod(seg) || gMethod;
+    if (m) { d.method = m.n; d.assumedMethod = false; }
+    else {
+      d.assumedMethod = !!d.method;
+      if (cardWord && L().methods.filter(x => x.t === 'card').length > 1) { d.method = ''; d.assumedMethod = false; d.hints.push('You said "card": which one?'); }
+      else if (d.method) d.hints.push('Payment method not mentioned: ' + d.method + ' assumed (last used)');
+    }
+    const p = findPerson(seg) || gPerson;
+    if (p) d.who = p.n;
+    d.note = parts.length === 1 ? raw.trim() : seg;
+    if (!d.amount) d.hints.push('No amount found');
+    else if (a.multi && parts.length === 1) d.hints.push('More than one number found: check the amount');
+    if (!d.category) d.hints.push('Category not recognised: choose one (it will be remembered)');
+    if (dt.note) d.hints.push(dt.note);
+    return d;
+  });
+}
+function missing(d) {
+  const m = [];
+  if (!(num(d.amount) > 0)) m.push('amount');
+  if (!d.category) m.push('category');
+  if (!d.method) m.push('payment method');
+  if (!d.date) m.push('date');
+  return m;
+}
+function learnFrom(d) {
+  if (!d.note || !d.category) return;
+  const n = norm(d.note);
+  if (findCategory(n) === d.category) return;
+  const skip = listWords();
+  const words = n.split(/[^\p{L}\p{M}]+/u).filter(w => w.length >= 3 && !STOP.has(w) && !skip.has(w));
+  words.slice(0, 3).forEach(w => { delete S.learn[w]; S.learn[w] = d.category; });
+  const ks = Object.keys(S.learn);
+  if (ks.length > 300) ks.slice(0, ks.length - 300).forEach(k => delete S.learn[k]);
+}
+function makeEntry(d) {
+  const now = Date.now();
+  return { id: uid(), date: d.date, amount: Math.round(num(d.amount) * 100) / 100, category: d.category, method: d.method, who: d.who || S.me, note: (d.note || '').trim(), created: now, updated: now, deleted: 0, dirty: true };
+}
+window.__parse = parseText; // used by tests
+
+/* ====================== sync with the Google Sheet ====================== */
+let syncT, syncAgain = false;
+function schedSync() { clearTimeout(syncT); syncT = setTimeout(() => sync(false), 1500); }
+async function api(body) {
+  const ac = new AbortController(), tm = setTimeout(() => ac.abort(), 20000);
+  let r, j;
+  try { r = await fetch(S.cfg.url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(Object.assign({ key: S.cfg.key }, body)), redirect: 'follow', signal: ac.signal }); }
+  catch (e) { throw new Error(e && e.name === 'AbortError' ? 'The Sheet did not answer in time' : 'Offline'); }
+  finally { clearTimeout(tm); }
+  try { j = await r.json(); } catch (e) { throw new Error('The address did not answer like the Kharcha connector. Check the link.'); }
+  if (!j.ok) throw new Error(j.error || 'Sync failed');
+  return j;
+}
+function fixDate(v) {
+  if (typeof v === 'number' && v > 20000 && v < 80000) return iso(new Date(1899, 11, 30 + Math.floor(v)));
+  const t = String(v == null ? '' : v).trim();
+  let m = /^(\d{4})-(\d{1,2})-(\d{1,2})/.exec(t);
+  if (m) { const d = new Date(+m[1], +m[2] - 1, +m[3]); return d.getMonth() === +m[2] - 1 ? iso(d) : ''; }
+  m = /^(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{2,4})$/.exec(t);
+  if (m) { const y = +m[3] < 100 ? 2000 + +m[3] : +m[3]; const d = new Date(y, +m[2] - 1, +m[1]); return d.getMonth() === +m[2] - 1 ? iso(d) : ''; }
+  return '';
+}
+function fixEntry(e) {
+  if (!e || !/^[\w-]{1,40}$/.test(String(e.id))) return null;
+  const date = fixDate(e.date); if (!date) return null;
+  const a = num(e.amount);
+  return { id: String(e.id), date, amount: isFinite(a) ? a : 0, category: String(e.category || ''), method: String(e.method || ''), who: String(e.who || ''), note: String(e.note || ''), created: Number(e.created) || 0, updated: Number(e.updated) || 0, deleted: Number(e.deleted) ? 1 : 0 };
+}
+const pending = () => Object.values(S.entries).filter(e => e.dirty).length + (S.lists.dirty ? 1 : 0) + Object.values(S.modules || {}).filter(m => m.dirty).length;
+async function sync(manual) {
+  if (!S.cfg.url || !S.cfg.key) { if (manual) toast('Not connected to a Google Sheet yet. Open Settings.'); return; }
+  if (U.syncing) { syncAgain = true; return; }
+  U.syncing = true; U.err = ''; setStatus();
+  try {
+    const sent = Object.values(S.entries).filter(e => e.dirty);
+    const snap = {}; sent.forEach(e => { snap[e.id] = e.updated; });
+    const body = { action: 'sync', cursor: S.cursor, entries: sent.map(e => ({ id: e.id, date: e.date, amount: e.amount, category: e.category, method: e.method, who: e.who, note: e.note, created: e.created, updated: e.updated, deleted: e.deleted })) };
+    const listsAt = S.lists.updated;
+    const mSent = {}, mSnap = {};
+    Object.keys(S.modules || {}).forEach(id => { const m = S.modules[id]; if (m.dirty) { mSent[id] = { value: m.value, updated: m.updated }; mSnap[id] = m.updated; } });
+    if (Object.keys(mSent).length) body.modules = mSent;
+    if (S.lists.dirty && !S.listsFirst) body.lists = { value: S.lists.value, updated: S.lists.updated };
+    const j = await api(body);
+    let skipped = 0;
+    const rejected = new Set((j.rejected || []).map(e => String(e.id)));
+    (j.entries || []).concat(j.rejected || []).forEach(raw => {
+      const e = fixEntry(raw); if (!e) { skipped++; return; }
+      const loc = S.entries[e.id];
+      const wasRejected = rejected.has(e.id);
+      if (loc && loc.dirty && loc.updated > e.updated && !(wasRejected && loc.updated === snap[e.id])) return;
+      S.entries[e.id] = Object.assign(e, { dirty: false });
+    });
+    sent.forEach(e => { const loc = S.entries[e.id]; if (loc && loc.updated === snap[e.id]) loc.dirty = false; });
+    const mj = j.modules || {};
+    Object.keys(mj).forEach(id => { const loc = S.modules[id]; if (/^[\w-]{1,30}$/.test(id) && (!loc || !loc.dirty || mj[id].updated >= loc.updated)) S.modules[id] = { value: mj[id].value, updated: mj[id].updated, dirty: false }; });
+    Object.keys(mSnap).forEach(id => { const loc = S.modules[id]; if (loc && loc.updated === mSnap[id]) loc.dirty = false; });
+    if (skipped) U.warn = skipped + ' row(s) in the Sheet could not be read (bad id or date) and were skipped.'; else U.warn = '';
+    if (S.listsFirst) {
+      S.listsFirst = false;
+      if (j.lists) { S.lists.value = j.lists.value; S.lists.updated = j.lists.updated; S.lists.dirty = false; }
+      else { S.lists.dirty = true; syncAgain = true; }
+    }
+    else if (j.lists && (!S.lists.dirty || j.lists.updated >= S.lists.updated)) { S.lists.value = j.lists.value; S.lists.updated = j.lists.updated; S.lists.dirty = false; }
+    else if (S.lists.dirty && S.lists.updated === listsAt) S.lists.dirty = false;
+    S.cursor = j.cursor; S.lastSync = Date.now();
+    saveNow();
+  } catch (e) {
+    U.err = (e && e.message) || 'Offline';
+    if (manual) toast(/passcode/i.test(U.err) ? U.err : 'Could not sync: ' + U.err + '. Your entries are safe on this phone.');
+  }
+  U.syncing = false; setStatus();
+  if (syncAgain) { syncAgain = false; schedSync(); }
+  const ae = document.activeElement;
+  if (ae && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName) && !S.join) return;
+  render();
+}
+function setStatus() {
+  const b = $('sync'); if (!b) return;
+  const n = pending();
+  let t;
+  if (!S.cfg.url) t = 'Not connected';
+  else if (U.syncing) t = 'Syncing…';
+  else if (U.err) t = (/passcode/i.test(U.err) ? 'Wrong passcode' : 'Offline') + (n ? ' · ' + n + ' waiting' : '');
+  else if (n) t = n + ' waiting';
+  else t = S.lastSync ? 'Synced ' + ago(S.lastSync) : 'Connected';
+  b.textContent = t;
+}
+function ago(ts) {
+  const m = Math.round((Date.now() - ts) / 60000);
+  if (m < 1) return 'just now';
+  if (m < 60) return m + ' min ago';
+  const h = Math.round(m / 60);
+  return h < 24 ? h + ' h ago' : Math.round(h / 24) + ' d ago';
+}
+function syncTap() { if (!S.cfg.url) { U.tab = 'settings'; render(); } else sync(true); }
+
+/* ====================== small UI helpers ====================== */
+let toastT;
+function toast(msg, undoFn) {
+  clearTimeout(toastT);
+  window.__undo = undoFn;
+  $('toast').innerHTML = `<div class="toast"><span>${esc(msg)}</span>${undoFn ? '<button onclick="window.__undo();hideToast()">Undo</button>' : ''}</div>`;
+  toastT = setTimeout(hideToast, undoFn ? 7000 : 3500);
+}
+function hideToast() { $('toast').innerHTML = ''; }
+function openModal(html) { $('modal').innerHTML = `<div class="modal" onclick="if(event.target===this)closeModal()"><div class="sheet">${html}</div></div>`; }
+function closeModal() { $('modal').innerHTML = ''; U.edit = null; }
+function opt(list, sel, ph) { return (ph !== undefined ? `<option value="">${esc(ph)}</option>` : '') + list.map(x => `<option${x === sel ? ' selected' : ''}>${esc(x)}</option>`).join(''); }
+const withCur = (list, v) => (v && !list.includes(v) ? [v, ...list] : list);
+function chips(items, sel, fn) { return `<div class="chips">${items.map(x => `<button class="chip${x === sel ? ' on' : ''}" data-v="${esc(x)}" onclick="${fn}(this.dataset.v)">${esc(x)}</button>`).join('')}</div>`; }
+
+/* ====================== draft editor (shared by quick add, text and edit) ====================== */
+function draftHtml(c, i, d) {
+  const cats = withCur(L().categories.map(x => x.n), d.category), meths = withCur(L().methods.map(x => x.n), d.method), ppl = withCur(L().people.map(x => x.n), d.who);
+  const need = k => (k === 'amount' ? !(num(d.amount) > 0) : !d[k]) ? ' need' : '';
+  return `<div class="dcard"><div class="grid2">
+    <label>Amount (₹)<input class="in${need('amount')}" inputmode="decimal" value="${esc(d.amount)}" oninput="dset('${c}',${i},'amount',this.value)"></label>
+    <label>Date<input class="in" type="date" value="${esc(d.date)}" onchange="dset('${c}',${i},'date',this.value)"></label>
+    <label style="grid-column:1/-1">What for<select class="in${need('category')}" onchange="dset('${c}',${i},'category',this.value,1)">${opt(cats, d.category, 'Choose…')}</select></label>
+    <label>Paid by ${d.assumedMethod ? '<span class="assume">assumed</span>' : ''}<select class="in${need('method')}" onchange="dset('${c}',${i},'method',this.value,1)">${opt(meths, d.method, 'Choose…')}</select></label>
+    <label>Who<select class="in" onchange="dset('${c}',${i},'who',this.value)">${opt(ppl, d.who)}</select></label>
+    <label style="grid-column:1/-1">Note<input class="in" value="${esc(d.note)}" oninput="dset('${c}',${i},'note',this.value)"></label>
+  </div>${d.hints && d.hints.length ? `<div class="hint">${d.hints.map(esc).join('<br>')}</div>` : ''}${c === 't' ? `<button class="lnk" onclick="ddel(${i})">Remove this one</button>` : ''}</div>`;
+}
+function getD(c, i) { return c === 't' ? U.drafts[i] : c === 'q' ? U.form : U.edit; }
+function dset(c, i, k, v, re) {
+  const d = getD(c, i); if (!d) return;
+  d[k] = v;
+  if (k === 'method') d.assumedMethod = false;
+  if (re) { if (c === 'e') openEdit(null, true); else render(); } else refreshSave();
+}
+function refreshSave() {
+  const b = $('saveBtn'); if (!b) return;
+  const ds = U.tab === 'add' && U.mode === 'type' ? U.drafts : U.tab === 'add' ? [U.form] : [];
+  const bad = ds.some(d => missing(d).length);
+  b.disabled = false; b.dataset.bad = bad ? '1' : '';
+}
+function ddel(i) { U.drafts.splice(i, 1); render(); }
+
+/* ====================== Add tab ====================== */
+function vAdd() {
+  if (!U.form) U.form = blankDraft();
+  return `<div class="seg"><button class="${U.mode === 'quick' ? 'on' : ''}" onclick="U.mode='quick';render()">Quick add</button><button class="${U.mode === 'type' ? 'on' : ''}" onclick="U.mode='type';render()">Type or say it</button></div>${U.mode === 'quick' ? quickHtml() : typeHtml()}${recentMini()}`;
+}
+function quickHtml() {
+  const f = U.form, L1 = L();
+  return `<div class="panel">
+    <label>Amount (₹)<input class="in big" inputmode="decimal" placeholder="0" value="${esc(f.amount)}" oninput="U.form.amount=this.value"></label>
+    <h3>What for</h3>${chips(L1.categories.map(x => x.n), f.category, 'qCat')}
+    <h3>Paid by</h3>${chips(L1.methods.map(x => x.n), f.method, 'qMeth')}
+    ${L1.people.length > 1 ? `<h3>Who paid</h3>${chips(L1.people.map(x => x.n), f.who, 'qWho')}` : ''}
+    <div class="grid2" style="margin-top:12px"><label>Date<input class="in" type="date" value="${esc(f.date)}" onchange="U.form.date=this.value"></label>
+    <label>Note (optional)<input class="in" value="${esc(f.note)}" oninput="U.form.note=this.value"></label></div>
+    <button class="btn primary block" id="saveBtn" onclick="qSave()">Save expense</button></div>`;
+}
+function qCat(v) { U.form.category = v; render(); }
+function qMeth(v) { U.form.method = v; render(); }
+function qWho(v) { U.form.who = v; render(); }
+function qSave() {
+  const f = U.form, m = missing(f);
+  if (m.length) { toast('Still needed: ' + m.join(', ')); return; }
+  const e = makeEntry(f);
+  learnFrom(f);
+  S.entries[e.id] = e; S.last = { method: f.method, category: f.category };
+  U.lastSaved = [e.id]; saveNow();
+  U.form = Object.assign(blankDraft(), { who: f.who });
+  schedSync(); render();
+  toast('Saved ' + inr(e.amount) + ' · ' + e.category, undoSaved);
+}
+function undoSaved() {
+  U.lastSaved.forEach(id => { const e = S.entries[id]; if (e) { e.deleted = 1; e.updated = Date.now(); e.dirty = true; } });
+  U.lastSaved = []; saveNow(); schedSync(); render();
+}
+const EXAMPLES = ['2400 groceries on UPI', 'milk 60 and sabzi 120 cash', '850 electrician upi yesterday', 'petrol 1500 on 5 dec'];
+function typeHtml() {
+  return `<div class="panel"><h2>Type or say it</h2>
+    <p class="sub">Write it the way you would say it. To speak, tap the microphone on your phone keyboard. Nothing leaves your phone to understand it.</p>
+    <textarea class="in" id="txt" placeholder="e.g. 850 electrician by UPI yesterday" oninput="U.text=this.value">${esc(U.text)}</textarea>
+    <div class="ex">${EXAMPLES.map((x, i) => `<button onclick="U.text=EXAMPLES[${i}];render()">${esc(x)}</button>`).join('')}</div>
+    <button class="btn primary" onclick="readIt()">Read it</button></div>
+    ${U.drafts.length ? `<div class="panel"><h2>Check and save${U.drafts.length > 1 ? ' (' + U.drafts.length + ' expenses)' : ''}</h2>${U.drafts.map((d, i) => draftHtml('t', i, d)).join('')}<button class="btn primary block" id="saveBtn" onclick="tSave()">Save ${U.drafts.length > 1 ? 'all' : 'expense'}</button></div>` : ''}`;
+}
+function readIt() {
+  const t = (($('txt') || {}).value || U.text || '').trim(); U.text = t;
+  if (!t) { toast('Type or dictate an expense first.'); return; }
+  U.drafts = parseText(t); render();
+}
+function tSave() {
+  const bad = U.drafts.map((d, i) => [i + 1, missing(d)]).filter(x => x[1].length);
+  if (bad.length) { toast(bad.map(x => (U.drafts.length > 1 ? 'Expense ' + x[0] + ': ' : 'Still needed: ') + x[1].join(', ')).join(' · ')); return; }
+  const ids = [];
+  U.drafts.forEach(d => { const e = makeEntry(d); learnFrom(d); S.entries[e.id] = e; ids.push(e.id); S.last = { method: d.method, category: d.category }; });
+  const total = U.drafts.reduce((s, d) => s + num(d.amount), 0);
+  U.lastSaved = ids; U.drafts = []; U.text = ''; saveNow(); schedSync(); render();
+  toast('Saved ' + ids.length + (ids.length > 1 ? ' expenses · ' : ' expense · ') + inr(total), undoSaved);
+}
+function entRow(e) {
+  return `<div class="ent" data-id="${esc(e.id)}" role="button"><div><div>${esc(e.category)}${e.note ? ' <span class="sub">· ' + esc(e.note.length > 38 ? e.note.slice(0, 38) + '…' : e.note) + '</span>' : ''}</div><div class="m">${esc(e.method)} · ${esc(e.who)}${e.dirty ? ' · waiting to sync' : ''}</div></div><div class="a">${inr(e.amount)}</div></div>`;
+}
+function recentMini() {
+  const r = live().sort((a, b) => b.created - a.created).slice(0, 4);
+  return r.length ? `<div class="panel"><h2>Just added</h2>${r.map(entRow).join('')}</div>` : '';
+}
+
+/* ====================== Recent tab ====================== */
+function monthsList() {
+  const s = new Set(live().map(e => ymOf(e.date))); s.add(ymOf(todayIso()));
+  return [...s].sort().reverse();
+}
+function vRecent() {
+  if (!U.month) U.month = ymOf(todayIso());
+  const ms = monthsList(); if (!ms.includes(U.month)) ms.unshift(U.month);
+  return `${U.warn ? '<div class="note bad">' + esc(U.warn) + '</div>' : ''}<div class="panel"><div class="grid2"><label>Month<select class="in" onchange="U.month=this.value;render()">${ms.map(m => `<option value="${m}"${m === U.month ? ' selected' : ''}>${ymLabel(m)}</option>`).join('')}</select></label>
+  <label>Search<input class="in" id="q" value="${esc(U.q)}" placeholder="note, category, who…" oninput="U.q=this.value;renderList()"></label></div><div id="lst">${listHtml()}</div></div>`;
+}
+function listHtml() {
+  const q = norm(U.q || '');
+  const es = live().filter(e => ymOf(e.date) === U.month && (!q || norm([e.category, e.method, e.who, e.note, e.amount].join(' ')).includes(q))).sort((a, b) => b.date.localeCompare(a.date) || b.created - a.created);
+  if (!es.length) return '<p class="sub">No expenses here yet.</p>';
+  const total = es.reduce((s, e) => s + e.amount, 0);
+  let h = `<p style="margin-top:12px"><b>${inr(total)}</b> <span class="sub">in ${es.length} expense${es.length > 1 ? 's' : ''}</span></p>`, day = '', dsum = 0, buf = '';
+  const flush = () => { if (day) h += `<div class="day"><span>${new Date(parseIso(day)).toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' })}</span><span>${inr(dsum)}</span></div>${buf}`; };
+  es.forEach(e => { if (e.date !== day) { flush(); day = e.date; dsum = 0; buf = ''; } dsum += e.amount; buf += entRow(e); });
+  flush();
+  return h;
+}
+function renderList() { const l = $('lst'); if (l) l.innerHTML = listHtml(); }
+function openEdit(id, keep) {
+  if (!keep) {
+    const e = S.entries[id]; if (!e) return;
+    U.edit = Object.assign({}, e, { amount: String(e.amount), hints: [], assumedMethod: false });
+  }
+  const d = U.edit;
+  openModal(`<h2>Edit expense</h2>${draftHtml('e', 0, d)}<div class="row between" style="margin-top:8px"><button class="btn danger" data-id="${esc(d.id)}" onclick="delEntry(this.dataset.id)">Delete</button><div class="row"><button class="btn" onclick="closeModal()">Cancel</button><button class="btn primary" onclick="saveEdit()">Save</button></div></div>`);
+}
+function saveEdit() {
+  const d = U.edit, m = missing(d);
+  if (m.length) { toast('Still needed: ' + m.join(', ')); return; }
+  const e = S.entries[d.id]; if (!e) return;
+  Object.assign(e, { date: d.date, amount: Math.round(num(d.amount) * 100) / 100, category: d.category, method: d.method, who: d.who, note: (d.note || '').trim(), updated: Date.now(), dirty: true });
+  closeModal(); saveNow(); schedSync(); render(); toast('Updated');
+}
+function delEntry(id) {
+  const e = S.entries[id]; if (!e) return;
+  e.deleted = 1; e.updated = Date.now(); e.dirty = true;
+  closeModal(); saveNow(); schedSync(); render();
+  toast('Deleted ' + inr(e.amount), () => { e.deleted = 0; e.updated = Date.now(); e.dirty = true; saveNow(); schedSync(); render(); });
+}
+
+/* ====================== Summary tab ====================== */
+function vSummary() {
+  if (!U.month) U.month = ymOf(todayIso());
+  const es = live().filter(e => ymOf(e.date) === U.month);
+  const prev = live().filter(e => ymOf(e.date) === shiftYm(U.month, -1)).reduce((s, e) => s + e.amount, 0);
+  const total = es.reduce((s, e) => s + e.amount, 0);
+  const group = k => { const m = {}; es.forEach(e => { m[e[k]] = (m[e[k]] || 0) + e.amount; }); return Object.entries(m).sort((a, b) => b[1] - a[1]); };
+  const bars = rows => { const mx = rows.length ? rows[0][1] : 1; return rows.map(([n, v]) => `<div style="margin:9px 0"><div class="row between"><span>${esc(n)}</span><b>${inr(v)}</b></div><div class="bar"><i style="width:${Math.max(2, v / mx * 100)}%"></i></div></div>`).join(''); };
+  const diff = prev ? ((total - prev) / prev * 100) : null;
+  return `<div class="panel"><div class="row between"><button class="btn small" onclick="U.month=shiftYm(U.month,-1);render()">‹</button><b>${ymLabel(U.month)}</b><button class="btn small" onclick="U.month=shiftYm(U.month,1);render()">›</button></div>
+  <p class="big2" style="margin-top:10px">${inr(total)}</p><p class="sub">${es.length} expense${es.length === 1 ? '' : 's'}${diff !== null ? ' · ' + (diff >= 0 ? '↑' : '↓') + Math.abs(diff).toFixed(0) + '% vs ' + ymLabel(shiftYm(U.month, -1)) + ' (' + inr(prev) + ')' : ''}</p></div>
+  ${es.length ? `<div class="panel"><h2>By category</h2>${bars(group('category'))}</div><div class="panel"><h2>By payment method</h2>${bars(group('method'))}</div>${L().people.length > 1 ? `<div class="panel"><h2>By person</h2>${bars(group('who'))}</div>` : ''}` : '<div class="panel"><p class="sub">Nothing recorded for this month.</p></div>'}`;
+}
+
+/* ====================== Settings tab ====================== */
+function vSettings() {
+  const c = S.cfg, ppl = L().people.map(p => p.n);
+  return `<div class="panel"><h2>You</h2><label>This phone belongs to<select class="in" onchange="S.me=this.value;saveNow();render()">${opt(withCur(ppl, S.me), S.me, 'Choose…')}</select></label>
+  <p class="sub">New expenses are saved under this name unless you pick someone else.</p></div>
+  <div class="panel"><h2>Google Sheet connection</h2>
+    ${c.url ? `<div class="kv"><span>Status</span><b>${esc(U.err ? (/passcode/i.test(U.err) ? 'Wrong passcode' : 'Offline') : U.syncing ? 'Syncing…' : 'Connected')}</b></div><div class="kv"><span>Waiting to sync</span><b>${pending()}</b></div><div class="kv"><span>Last sync</span><b>${S.lastSync ? ago(S.lastSync) : 'never'}</b></div>` : '<div class="note warn">Not connected. Entries are saved on this phone only. Connect the Google Sheet to share with your family and keep a backup.</div>'}
+    <label>Connector address (from Google Apps Script)<input class="in" id="cfgUrl" value="${esc(c.url)}" placeholder="https://script.google.com/macros/s/…/exec" autocapitalize="off" autocorrect="off"></label>
+    <label style="margin-top:8px">Passcode<input class="in" id="cfgKey" type="password" value="${esc(c.key)}" autocapitalize="off" autocorrect="off"></label>
+    <div class="row" style="margin-top:10px"><button class="btn primary" onclick="saveCfg()">Save and test</button>${c.url ? '<button class="btn" onclick="sync(true)">Sync now</button>' : ''}</div>
+    ${c.url ? `<h3>Add another phone</h3><p class="sub">Send this link to the other phone. Opening it connects that phone to the same Sheet. The link contains the passcode, so send it only to family.</p><div class="row"><button class="btn" onclick="shareLink()">Share setup link</button></div>` : ''}
+  </div>
+  <div class="panel"><h2>Your lists</h2><p class="sub">Words you add here are what the typed entry understands. Add the words your family really uses, in English or Hindi.</p>
+    <div class="row" style="flex-wrap:wrap"><button class="btn" onclick="editList('categories')">Categories</button><button class="btn" onclick="editList('methods')">Cards and payment methods</button><button class="btn" onclick="editList('people')">People</button></div></div>
+  <div class="panel"><h2>Your data</h2><div class="row" style="flex-wrap:wrap"><button class="btn" onclick="exportCsv()">Download as spreadsheet (CSV)</button><button class="btn" onclick="exportJson()">Backup file</button><label class="btn" style="margin:0">Restore backup<input type="file" accept=".json,application/json" style="display:none" onchange="importJson(this)"></label></div>
+    <p class="sub">Once synced, your Google Sheet is also a full copy of every expense.</p></div>
+  <div class="panel"><h2>Install on this phone</h2>${U.install ? '<button class="btn primary" onclick="installApp()">Install app</button>' : '<p class="sub"><b>iPhone:</b> open this page in Safari, tap Share, then Add to Home Screen.<br><b>Android:</b> open in Chrome, tap the menu, then Install app (or Add to Home screen).</p>'}
+    <p class="sub">Version ${VERSION}</p></div>`;
+}
+async function saveCfg() {
+  const url = $('cfgUrl').value.trim(), key = $('cfgKey').value.trim();
+  if (!/^https:\/\/script\.google\.com\/.+\/exec$|^https?:\/\/(localhost|127\.0\.0\.1)/.test(url)) { toast('That does not look like the connector address. It starts with https://script.google.com and ends with /exec'); return; }
+  if (!key) { toast('Enter the passcode.'); return; }
+  S.cfg = { url, key };
+  try { await api({ action: 'ping' }); } catch (e) { U.err = e.message; saveNow(); render(); toast('Could not connect: ' + e.message); return; }
+  U.err = ''; S.cursor = 0; if (S.setup) { S.listsFirst = true; S.lists.dirty = false; } saveNow(); toast('Connected. Syncing…'); await sync(true); render();
+}
+function shareLink() {
+  const p = btoa(unescape(encodeURIComponent(JSON.stringify({ u: S.cfg.url, k: S.cfg.key }))));
+  const link = location.origin + location.pathname + '#cfg=' + encodeURIComponent(p);
+  if (navigator.share) navigator.share({ title: 'Kharcha', text: 'Open this to connect to our household expenses:', url: link }).catch(() => {});
+  else if (navigator.clipboard) navigator.clipboard.writeText(link).then(() => toast('Link copied. Send it to the other phone.'), () => prompt('Copy this link', link));
+  else prompt('Copy this link', link);
+}
+function installApp() { if (U.install) { U.install.prompt(); U.install = null; render(); } }
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); U.install = e; if (U.tab === 'settings') render(); });
+
+/* ----- list editor ----- */
+function editList(kind) {
+  const items = L()[kind];
+  const row = (it, i) => kind === 'categories'
+    ? `<div class="lrow" data-o="${esc(it.n)}"><input class="in f-n" placeholder="Category name" value="${esc(it.n)}"><input class="in f-k" placeholder="Words that mean this (comma separated)" value="${esc(it.k)}"><button class="lnk" onclick="this.parentNode.remove()">Remove</button></div>`
+    : kind === 'methods'
+      ? `<div class="lrow" data-o="${esc(it.n)}"><input class="in f-n" placeholder="e.g. HDFC Infinia" value="${esc(it.n)}"><select class="in f-t">${['card', 'upi', 'cash', 'bank', 'other'].map(t => `<option${t === it.t ? ' selected' : ''}>${t}</option>`).join('')}</select><input class="in f-a" placeholder="Short names you use (comma separated)" value="${esc(it.a)}"><button class="lnk" onclick="this.parentNode.remove()">Remove</button></div>`
+      : `<div class="lrow" data-o="${esc(it.n)}"><input class="in f-n" placeholder="Name" value="${esc(it.n)}"><input class="in f-a" placeholder="Other words for this person, e.g. wife, patni" value="${esc(it.a)}"><button class="lnk" onclick="this.parentNode.remove()">Remove</button></div>`;
+  window.__lrow = it => row(it || (kind === 'categories' ? { n: '', k: '' } : kind === 'methods' ? { n: '', t: 'card', a: '' } : { n: '', a: '' }));
+  const title = { categories: 'Categories', methods: 'Cards and payment methods', people: 'People' }[kind];
+  openModal(`<h2>${title}</h2><div id="lrows">${items.map(row).join('')}</div><button class="btn small" style="margin-top:8px" onclick="document.getElementById('lrows').insertAdjacentHTML('beforeend',window.__lrow())">+ Add</button>
+  ${kind === 'methods' ? '<p class="sub">Short names help the typed entry: for a card called "HDFC Infinia" add "infinia".</p>' : ''}
+  <p class="sub">Renaming updates your past expenses too.</p>
+  <div class="row" style="margin-top:10px"><button class="btn primary" onclick="saveList('${kind}')">Save</button><button class="btn" onclick="closeModal()">Cancel</button></div>`);
+}
+function saveList(kind) {
+  const rows = [...document.querySelectorAll('#lrows .lrow')], out = [], ren = {};
+  rows.forEach(r => {
+    const g = c => { const e = r.querySelector(c); return e ? e.value.trim() : ''; };
+    const n = g('.f-n'); if (!n) return;
+    const o = r.dataset.o; if (o && o !== n) ren[o] = n;
+    out.push(kind === 'categories' ? { n, k: g('.f-k') } : kind === 'methods' ? { n, t: g('.f-t') || 'other', a: g('.f-a') } : { n, a: g('.f-a') });
+  });
+  if (!out.length) { toast('Keep at least one item.'); return; }
+  if (new Set(out.map(x => x.n.toLowerCase())).size !== out.length) { toast('Two items have the same name.'); return; }
+  const field = { categories: 'category', methods: 'method', people: 'who' }[kind];
+  if (Object.keys(ren).length) {
+    Object.values(S.entries).forEach(e => { if (ren[e[field]]) { e[field] = ren[e[field]]; e.updated = Date.now(); e.dirty = true; } });
+    if (kind === 'people' && ren[S.me]) S.me = ren[S.me];
+    if (kind === 'methods' && ren[S.last.method]) S.last.method = ren[S.last.method];
+    if (kind === 'categories') Object.keys(S.learn).forEach(w => { if (ren[S.learn[w]]) S.learn[w] = ren[S.learn[w]]; });
+  }
+  L()[kind] = out; S.lists.updated = Date.now(); S.lists.dirty = true;
+  closeModal(); saveNow(); schedSync(); render(); toast('Saved');
+}
+
+/* ----- backup, export, restore ----- */
+function download(name, type, text) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([text], { type }));
+  a.download = name; document.body.appendChild(a); a.click(); a.remove();
+}
+function exportCsv() {
+  const q = v => { let t = String(v == null ? '' : v); if (/^[=+\-@\t\r]/.test(t) && typeof v === 'string') t = "'" + t; return '"' + t.replace(/"/g, '""') + '"'; };
+  const rows = [['Date', 'Amount', 'Category', 'Paid by', 'Who', 'Note']].concat(live().sort((a, b) => a.date.localeCompare(b.date)).map(e => [e.date, e.amount, e.category, e.method, e.who, e.note]));
+  download('kharcha-' + todayIso() + '.csv', 'text/csv', '﻿' + rows.map(r => r.map(q).join(',')).join('\r\n'));
+}
+function exportJson() {
+  download('kharcha-backup-' + todayIso() + '.json', 'application/json', JSON.stringify({ app: 'kharcha', version: 1, exported: new Date().toISOString(), me: S.me, lists: S.lists.value, entries: Object.values(S.entries).map(e => { const c = Object.assign({}, e); delete c.dirty; return c; }) }));
+}
+function importJson(inp) {
+  const f = inp.files[0]; if (!f) return;
+  const r = new FileReader();
+  r.onload = () => {
+    try {
+      const o = JSON.parse(r.result);
+      if (o.app !== 'kharcha' || !Array.isArray(o.entries)) throw new Error('not a Kharcha backup');
+      let n = 0;
+      o.entries.forEach(raw => { const e = fixEntry(raw); if (!e) return; const loc = S.entries[e.id]; if (!loc || e.updated > loc.updated) { S.entries[e.id] = Object.assign(e, { dirty: true }); n++; } });
+      if (o.lists && !S.setup) { S.lists.value = o.lists; S.lists.updated = Date.now(); S.lists.dirty = true; }
+      saveNow(); schedSync(); render(); toast('Restored ' + n + ' expenses.');
+    } catch (e) { toast('That file is not a Kharcha backup.'); }
+  };
+  r.readAsText(f); inp.value = '';
+}
+
+/* ====================== first run and joining ====================== */
+function vWelcome() {
+  return `<div class="panel"><h2>Welcome to Kharcha</h2><p class="sub">A shared place to note what the family spends: amount, what for, and how it was paid. Fill in what you can. Anything you skip uses a sensible default and can be changed later in Settings.</p>
+  <label>Your name<input class="in" id="wMe" placeholder="e.g. Ravi"></label>
+  <label style="margin-top:8px">Who shares this with you? (optional)<input class="in" id="wPartner" placeholder="e.g. Priya"></label>
+  <label style="margin-top:8px">They are your<select class="in" id="wRel"><option value="wife,patni,biwi,पत्नी">wife</option><option value="husband,pati,पति">husband</option><option value="partner">partner</option><option value="">other</option></select></label>
+  <p class="sub">This lets you type "wife paid 850 for…" and have it noted under her name.</p>
+  <label style="margin-top:8px">Cards you use (optional, separate with commas)<input class="in" id="wCards" placeholder="e.g. HDFC Infinia, Axis Magnus, Amazon Pay ICICI"></label>
+  <p class="sub">Cash and UPI are added for you. A card shown here will be recognised when you type its name.</p>
+  <button class="btn primary block" onclick="startApp()">Start</button>
+  <p class="sub" style="margin-top:14px">Already set up on another phone? Open the setup link you were sent, or paste it here:</p>
+  <div class="row"><input class="in" id="wLink" placeholder="Paste setup link"><button class="btn" onclick="pasteLink()">Connect</button></div></div>`;
+}
+function startApp() {
+  const me = ($('wMe').value || '').trim(), pn = ($('wPartner').value || '').trim();
+  if (!me) { toast('Please enter your name.'); return; }
+  const people = [{ n: me, a: '' }];
+  if (pn && pn.toLowerCase() !== me.toLowerCase()) people.push({ n: pn, a: $('wRel').value });
+  const methods = JSON.parse(JSON.stringify(DEF.methods));
+  ($('wCards').value || '').split(',').map(x => x.trim()).filter(Boolean).forEach(n => {
+    const al = [...new Set([n.toLowerCase(), ...n.toLowerCase().split(/\s+/).filter(w => w.length >= 4 && !GENERIC.has(w))])];
+    methods.push({ n, t: 'card', a: al.filter(x => x !== n.toLowerCase()).join(',') });
+  });
+  S.lists.value.people = people; S.lists.value.methods = methods; S.lists.updated = Date.now(); S.lists.dirty = true;
+  S.me = me; S.setup = true; saveNow(); render();
+  toast('All set. Add your first expense. Connect the Google Sheet in Settings when ready.');
+}
+function pasteLink() {
+  const v = ($('wLink').value || '').trim(), m = /#cfg=([^&\s]+)/.exec(v);
+  if (!m) { toast('That is not a setup link.'); return; }
+  handleCfg(m[1]);
+}
+function handleCfg(enc) {
+  try {
+    const o = JSON.parse(decodeURIComponent(escape(atob(decodeURIComponent(enc)))));
+    if (!o.u || !o.k) throw new Error('bad');
+    if (!/^https:\/\/script\.google\.com\/(a\/macros\/[\w.-]+|macros)\/s\/[\w-]+\/exec$|^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?\//.test(o.u)) { toast('That setup link points somewhere that is not a Google Apps Script address, so it was ignored.'); render(); return; }
+    if (!confirm('Connect this phone to the household Sheet at ' + new URL(o.u).host + '?\n\nOnly continue if the link came from your own family.')) { render(); return; }
+    if (S.setup) { S.cfg = { url: o.u, key: o.k }; S.cursor = 0; S.listsFirst = true; saveNow(); render(); toast('Connected to the Sheet. Syncing…'); sync(true); return; }
+    S.cfg = { url: o.u, key: o.k }; S.cursor = 0; S.join = true; S.setup = false; saveNow();
+    U.joinMsg = 'Connecting to the household Sheet…'; render(); joinSync();
+  } catch (e) { toast('That setup link could not be read.'); }
+}
+async function joinSync() {
+  await sync(false);
+  U.joinMsg = U.err ? 'Could not connect: ' + U.err : '';
+  render();
+}
+function vJoin() {
+  const ppl = L().people.map(p => p.n);
+  if (U.syncing || (!U.err && !S.lastSync)) return `<div class="panel"><h2>Connecting…</h2><p class="sub">${esc(U.joinMsg || 'Getting your household list from the Sheet.')}</p></div>`;
+  if (U.err) return `<div class="panel"><h2>Could not connect</h2><div class="note bad">${esc(U.err)}</div><button class="btn primary" onclick="joinSync()">Try again</button> <button class="btn" onclick="S.join=false;S.cfg={url:'',key:''};render()">Set up without the Sheet</button></div>`;
+  if (!ppl.length) return `<div class="panel"><h2>Connected</h2><p class="sub">The Sheet has no household set up yet. Let us create it.</p><button class="btn primary" onclick="S.join=false;render()">Continue</button></div>`;
+  return `<div class="panel"><h2>Who is using this phone?</h2><p class="sub">Connected. Expenses already in the Sheet are now here.</p>${chips(ppl, '', 'joinAs')}</div>`;
+}
+function joinAs(n) { S.me = n; S.setup = true; S.join = false; saveNow(); render(); toast('Welcome, ' + n); }
+
+/* ====================== shell ====================== */
+function tabsDef() {
+  return [{ id: 'add', t: 'Add', i: '➕' }, { id: 'recent', t: 'Recent', i: '🧾' }, { id: 'summary', t: 'Summary', i: '📊' }].concat(MODULES.map(m => ({ id: 'm_' + m.id, t: m.label, i: m.icon || '▣' }))).concat([{ id: 'settings', t: 'Settings', i: '⚙️' }]);
+}
+function render() {
+  const view = $('view'), tabs = $('tabs');
+  if (!S.setup) { tabs.style.display = 'none'; view.innerHTML = S.join ? vJoin() : vWelcome(); setStatus(); return; }
+  tabs.style.display = '';
+  const td = tabsDef();
+  if (!td.find(t => t.id === U.tab)) U.tab = 'add';
+  tabs.innerHTML = td.map(t => `<button class="${t.id === U.tab ? 'on' : ''}" onclick="U.tab='${t.id}';render();scrollTo(0,0)"><span>${t.i}</span>${esc(t.t)}</button>`).join('');
+  const mod = MODULES.find(m => 'm_' + m.id === U.tab);
+  view.innerHTML = U.tab === 'add' ? vAdd() : U.tab === 'recent' ? vRecent() : U.tab === 'summary' ? vSummary() : U.tab === 'settings' ? vSettings() : mod ? mod.render(window.Kharcha) : '';
+  setStatus();
+}
+
+document.addEventListener('click', ev => { const el = ev.target.closest && ev.target.closest('.ent[data-id]'); if (el) openEdit(el.dataset.id); });
+/* ====================== start ====================== */
+if (location.hash.startsWith('#cfg=')) {
+  const enc = location.hash.slice(5);
+  history.replaceState(null, '', location.pathname + location.search);
+  if (!S.setup || !S.cfg.url) handleCfg(enc); else render();
+} else { render(); if (S.join && S.cfg.url && !S.setup) joinSync(); }
+window.addEventListener('online', () => sync(false));
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') {
+  if (U.form && !U.form.amount && !U.form.note && U.form.date !== todayIso()) { U.form.date = todayIso(); if (U.tab === 'add' && !(document.activeElement && /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName))) render(); } sync(false); setStatus(); } });
+setInterval(() => { if (document.visibilityState === 'visible') sync(false); }, 180000);
+if (S.cfg.url && S.setup) sync(false);
+if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
+</script>
+<script src="card-kb.js"></script><script src="module-cards.js"></script>
+</body>
+</html>
