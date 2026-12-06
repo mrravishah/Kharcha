@@ -15,51 +15,57 @@
 :root{--bg:#f3f6f5;--card:#fff;--ink:#16231f;--mute:#5b6a65;--line:#dbe4e0;--brand:#0f6b53;--brand2:#e4f3ee;--warn:#9a5b00;--warnbg:#fff3d9;--bad:#b3261e;--good:#17803d}
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
-body{margin:0;font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",sans-serif;background:var(--bg);color:var(--ink);padding-bottom:calc(72px + env(safe-area-inset-bottom))}
+body{margin:0;font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",sans-serif;background:var(--bg);color:var(--ink);padding-bottom:calc(74px + env(safe-area-inset-bottom))}
 header{position:sticky;top:0;z-index:5;background:var(--brand);color:#fff;padding:calc(10px + env(safe-area-inset-top)) 16px 10px;display:flex;justify-content:space-between;align-items:center}
 header b{font-size:19px;letter-spacing:.3px}
-.sync{font-size:12px;background:rgba(255,255,255,.18);border:0;color:#fff;border-radius:999px;padding:4px 10px}
+.sync{font-size:12px;background:rgba(255,255,255,.18);border:0;color:#fff;border-radius:999px;padding:5px 11px;cursor:pointer}
 main{max-width:640px;margin:0 auto;padding:14px}
 nav{position:fixed;left:0;right:0;bottom:0;z-index:5;background:#fff;border-top:1px solid var(--line);display:flex;justify-content:center;padding-bottom:env(safe-area-inset-bottom)}
-nav button{flex:1;max-width:130px;border:0;background:none;padding:9px 2px 8px;font-size:12px;color:var(--mute);display:flex;flex-direction:column;align-items:center;gap:1px}
+nav button{flex:1;max-width:130px;border:0;background:none;padding:9px 2px 8px;font-size:12px;color:var(--mute);display:flex;flex-direction:column;align-items:center;gap:1px;cursor:pointer}
 nav button span{font-size:19px;line-height:1.1}
 nav button.on{color:var(--brand);font-weight:700}
 .panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
 h2{font-size:17px;margin:0 0 8px}
-h3{font-size:14px;margin:14px 0 6px;color:var(--mute);text-transform:uppercase;letter-spacing:.4px}
+h3{font-size:13px;margin:12px 0 6px;color:var(--mute);text-transform:uppercase;letter-spacing:.4px}
 p{margin:6px 0}
 .sub,.small{color:var(--mute);font-size:13px}
 .seg{display:flex;background:#e3eae7;border-radius:12px;padding:3px;margin-bottom:12px}
-.seg button{flex:1;border:0;background:none;padding:9px;border-radius:10px;font-size:15px;color:var(--mute)}
+.seg.sm{margin-bottom:10px}
+.seg button{flex:1;border:0;background:none;padding:9px;border-radius:10px;font-size:15px;color:var(--mute);cursor:pointer}
+.seg.sm button{padding:6px 8px;font-size:13px}
 .seg button.on{background:#fff;color:var(--brand);font-weight:700;box-shadow:0 1px 3px rgba(0,0,0,.1)}
-.in{width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:10px;font:inherit;background:#fff;color:var(--ink)}
+.in{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;font:inherit;background:#fff;color:var(--ink)}
 .in:focus{outline:2px solid var(--brand);border-color:var(--brand)}
 .in.need{border-color:#e0a030;background:#fffaf0}
 textarea.in{resize:vertical;min-height:84px}
 label{display:block;font-size:12px;color:var(--mute);font-weight:600}
 label .in{margin-top:3px;font-weight:400;font-size:16px;color:var(--ink)}
-.big{font-size:30px;font-weight:700;text-align:left;padding:12px 14px}
+.big{font-size:30px;font-weight:700;text-align:left;padding:11px 14px}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.grid3{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .chips{display:flex;flex-wrap:wrap;gap:7px;margin:6px 0 4px}
-.chip{border:1px solid var(--line);background:#fff;border-radius:999px;padding:10px 14px;min-height:44px;font-size:14px;color:var(--ink)}
+.chip{border:1px solid var(--line);background:#fff;border-radius:999px;padding:10px 14px;min-height:44px;font-size:14px;color:var(--ink);cursor:pointer}
 .chip.on{background:var(--brand);border-color:var(--brand);color:#fff;font-weight:600}
-.btn{border:1px solid var(--line);background:#fff;border-radius:11px;padding:11px 16px;font:inherit;font-weight:600;color:var(--ink)}
+.chip.more{background:#f3f6f5;color:var(--brand);border-style:dashed;font-weight:600}
+.btn{border:1px solid var(--line);background:#fff;border-radius:11px;padding:11px 16px;font:inherit;font-weight:600;color:var(--ink);cursor:pointer}
 .btn.primary{background:var(--brand);border-color:var(--brand);color:#fff}
 .btn.danger{color:var(--bad)}
 .btn.small{padding:7px 11px;font-size:14px}
 .btn:disabled{opacity:.45}
 .btn.block{width:100%;margin-top:10px;padding:14px;font-size:17px}
-.lnk{background:none;border:0;color:var(--brand);font:inherit;font-size:14px;padding:6px 0;text-decoration:underline}
+.sticky-save{position:sticky;bottom:calc(62px + env(safe-area-inset-bottom));z-index:3;box-shadow:0 4px 14px rgba(15,107,83,.22)}
+.lnk{background:none;border:0;color:var(--brand);font:inherit;font-size:14px;padding:6px 0;text-decoration:underline;cursor:pointer}
 .row{display:flex;gap:8px;align-items:center}
 .between{justify-content:space-between}
 .dcard{border:1px solid var(--line);border-radius:12px;padding:10px;margin:10px 0;background:#fcfdfc}
 .hint{font-size:12.5px;color:var(--warn);background:var(--warnbg);border-radius:8px;padding:6px 9px;margin-top:8px}
 .assume{color:var(--warn);font-weight:700;font-size:11px;background:var(--warnbg);border-radius:6px;padding:0 5px}
+.tag{display:inline-block;font-size:11px;font-weight:700;padding:1px 6px;border-radius:6px;background:#e7effb;color:#1b4d89;margin-left:4px;vertical-align:middle}
 .note{font-size:13.5px;border-radius:10px;padding:9px 11px;margin:8px 0;background:var(--brand2)}
 .note.warn{background:var(--warnbg);color:#5c3900}
 .note.bad{background:#fde8e6;color:#7a1710}
 .ex{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
-.ex button{background:var(--brand2);border:0;border-radius:8px;padding:6px 9px;font-size:13px;color:var(--brand);text-align:left}
+.ex button{background:var(--brand2);border:0;border-radius:8px;padding:6px 9px;font-size:13px;color:var(--brand);text-align:left;cursor:pointer}
 .ent{display:flex;justify-content:space-between;gap:10px;padding:11px 2px;border-bottom:1px solid var(--line);cursor:pointer}
 .ent:last-child{border-bottom:0}
 .ent .a{font-weight:700;white-space:nowrap}
@@ -71,9 +77,11 @@ label .in{margin-top:3px;font-weight:400;font-size:16px;color:var(--ink)}
 .modal{position:fixed;inset:0;background:rgba(10,20,16,.5);z-index:20;display:flex;align-items:flex-end;justify-content:center}
 .sheet{background:#fff;width:100%;max-width:640px;max-height:92vh;overflow:auto;border-radius:18px 18px 0 0;padding:16px;padding-bottom:calc(20px + env(safe-area-inset-bottom))}
 .toast{position:fixed;left:12px;right:12px;bottom:calc(84px + env(safe-area-inset-bottom));max-width:616px;margin:auto;background:#16231f;color:#fff;border-radius:12px;padding:12px 14px;display:flex;justify-content:space-between;gap:10px;align-items:center;z-index:30;font-size:14.5px}
-.toast button{background:#f4c24b;border:0;border-radius:8px;padding:6px 12px;font-weight:700}
+.toast button{background:#f4c24b;border:0;border-radius:8px;padding:6px 12px;font-weight:700;cursor:pointer}
 .lrow{display:grid;grid-template-columns:1fr;gap:6px;padding:10px 0;border-bottom:1px solid var(--line)}
 .kv{display:flex;justify-content:space-between;gap:10px;padding:6px 0;font-size:14.5px}
+.chk{display:flex;align-items:center;gap:9px;padding:7px 0;font-size:14.5px;font-weight:500;color:var(--ink)}
+.chk input{width:18px;height:18px;margin:0}
 .mono{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;word-break:break-all}
 @media(min-width:700px){.sheet{border-radius:18px;margin:auto}.modal{align-items:center}}
 </style>
@@ -87,7 +95,7 @@ label .in{margin-top:3px;font-weight:400;font-size:16px;color:var(--ink)}
 <script>
 'use strict';
 /* ====================== basics ====================== */
-const VERSION = '1.1';
+const VERSION = '1.2 (draft)';
 const KEY = 'kharcha_v1';
 const $ = id => document.getElementById(id);
 const num = v => Number(String(v == null ? '' : v).replace(/[₹,\s]/g, ''));
@@ -103,6 +111,7 @@ const ymOf = s => s.slice(0, 7);
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 const ymLabel = ym => MONTHS[Number(ym.slice(5)) - 1] + ' ' + ym.slice(0, 4);
 const shiftYm = (ym, n) => { const d = new Date(Number(ym.slice(0, 4)), Number(ym.slice(5)) - 1 + n, 1); return d.getFullYear() + '-' + pad(d.getMonth() + 1); };
+const normScope = v => String(v || '').trim() === 'Business' ? 'Business' : 'Household';
 const mem = {};
 const store = {
   get() { try { return localStorage.getItem(KEY); } catch (e) { return mem[KEY] || null; } },
@@ -123,13 +132,13 @@ const DEF = {
     { n: 'Medical', k: 'doctor,medicine,medicines,pharmacy,medical,chemist,hospital,lab,clinic,dental,dawai,apollo,दवाई,डॉक्टर' },
     { n: 'Education', k: 'school,fees,fee,tuition,college,books,course,coaching,स्कूल,फीस' },
     { n: 'Shopping', k: 'amazon,flipkart,myntra,ajio,clothes,shirt,shoes,mall,shopping,kapde,electronics,कपड़े' },
-    { n: 'Travel', k: 'flight,hotel,train,irctc,makemytrip,mmt,goibibo,holiday,trip,vacation,airbnb,booking' },
+    { n: 'Travel', k: 'flight,hotel,train,irctc,makemytrip,mmt,mybiz,goibibo,holiday,trip,vacation,airbnb,booking' },
     { n: 'Entertainment', k: 'movie,netflix,prime,hotstar,spotify,bookmyshow,game,concert,subscription,ott' },
     { n: 'Insurance', k: 'insurance,premium,lic,policy' },
     { n: 'Gifts & donations', k: 'gift,donation,daan,temple,mandir,shagun,birthday,दान,मंदिर' },
     { n: 'Repairs & home', k: 'plumber,electrician,repair,carpenter,painter,furniture,mistri,paint' },
     { n: 'Personal care', k: 'salon,haircut,spa,parlour,gym,grooming' },
-    { n: 'Tax & government', k: 'gst,tax,income tax,challan,property tax,stamp' },
+    { n: 'Tax & government', k: 'gst,tax,income tax,advance tax,challan,property tax,stamp' },
     { n: 'Other', k: '' }
   ],
   methods: [
@@ -138,15 +147,31 @@ const DEF = {
   ],
   people: []
 };
+// Default top 8 shown on Quick Add before tapping "More" (covers daily Indian household + test paths)
+const TOP_CATS_SEED = ['Groceries', 'Vegetables & fruits', 'Dining & delivery', 'Fuel', 'Transport', 'Utilities & bills', 'Shopping', 'Tax & government'];
 const GENERIC = new Set(['card', 'credit', 'debit', 'bank', 'hdfc', 'icici', 'axis', 'sbi', 'kotak', 'amex', 'visa', 'master', 'mastercard', 'rupay', 'metal', 'edition']);
 const STOP = new Set(['paid', 'pay', 'spent', 'spend', 'for', 'on', 'by', 'via', 'using', 'from', 'the', 'and', 'with', 'bought', 'buy', 'purchase', 'purchased', 'bill', 'today', 'yesterday', 'aaj', 'kal', 'rupees', 'was', 'got', 'gave', 'given', 'card', 'cash', 'upi', 'our', 'her', 'his', 'one', 'some', 'rs', 'inr']);
 
 /* ====================== state ====================== */
 function fresh() {
-  return { v: 1, modules: {}, entries: {}, lists: { value: JSON.parse(JSON.stringify(DEF)), updated: 0, dirty: false }, me: '', cfg: { url: '', key: '' }, cursor: 0, lastSync: 0, last: { method: '', category: '' }, learn: {}, setup: false, join: false };
+  return {
+    v: 1, modules: {}, entries: {},
+    lists: { value: JSON.parse(JSON.stringify(DEF)), updated: 0, dirty: false },
+    me: '', cfg: { url: '', key: '' }, cursor: 0, lastSync: 0,
+    last: { method: '', category: '' }, lastByCat: {}, learn: {},
+    setup: false, join: false, hideCards: false, hideHints: false, iosTipOff: false
+  };
 }
 function load() {
-  try { const r = store.get(); if (r) return Object.assign(fresh(), JSON.parse(r)); } catch (e) { /* ignore */ }
+  try {
+    const r = store.get();
+    if (r) {
+      const o = Object.assign(fresh(), JSON.parse(r));
+      o.lastByCat = o.lastByCat || {};
+      o.modules = o.modules || {};
+      return o;
+    }
+  } catch (e) { /* ignore */ }
   return fresh();
 }
 let S = load();
@@ -156,12 +181,32 @@ function saveNow() { clearTimeout(saveT); store.set(JSON.stringify(S)); }
 const L = () => S.lists.value;
 const toks = s => String(s || '').split(',').map(x => x.trim().toLowerCase()).filter(Boolean);
 const live = () => Object.values(S.entries).filter(e => !e.deleted);
-const U = { tab: 'add', mode: 'quick', month: '', q: '', text: '', drafts: [], form: null, edit: null, syncing: false, err: '', lastSaved: [], lastDeleted: null, install: null, joinMsg: '' };
-const MODULES = [];
-window.Kharcha = { registerModule(m) { MODULES.push(m); render(); }, get state() { return S; }, liveEntries: live, inr, sync: () => sync(true),
+const U = {
+  tab: 'add', mode: 'quick', month: '', q: '', mFilter: '', scope: 'all', allCats: false,
+  text: '', drafts: [], form: null, edit: null, syncing: false, err: '', warn: '',
+  lastSaved: [], lastDeleted: null, install: null, joinMsg: '', swWait: null
+};
+const MODULES = [], ADD_HINTS = [];
+function hintsHtml() {
+  if (S.hideHints) return '';
+  let h = '';
+  if (U.form) ADD_HINTS.forEach(f => { try { h += f(U.form) || ''; } catch (e) { /* a module must never break the Add screen */ } });
+  return h;
+}
+function refreshHint() { const el = $('addHint'); if (el) el.innerHTML = hintsHtml(); }
+window.Kharcha = {
+  registerModule(m) { MODULES.push(m); render(); },
+  registerAddHint(fn) { ADD_HINTS.push(fn); },
+  getForm() { return U.form || {}; },
+  patchForm(o) { Object.assign(U.form, o); render(); },
+  get state() { return S; },
+  liveEntries: live,
+  inr,
+  sync: () => sync(true),
   getModuleData(id) { const m = S.modules && S.modules[id]; return m && m.value != null ? JSON.parse(JSON.stringify(m.value)) : null; },
   setModuleData(id, obj) { if (!/^[\w-]{1,30}$/.test(id)) return; S.modules = S.modules || {}; S.modules[id] = { value: JSON.parse(JSON.stringify(obj)), updated: Date.now(), dirty: true }; save(); schedSync(); },
-  rerender() { render(); } };
+  rerender() { render(); }
+};
 
 /* ====================== text understanding (no AI, no internet) ====================== */
 const rxEsc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -190,7 +235,7 @@ function amounts(t) {
   const out = [];
   let m;
   while ((m = re.exec(s))) {
-    const num = parseFloat(m[2]);
+    const n = parseFloat(m[2]);
     const mult = m[3] ? (MULT[m[3].toLowerCase()] || 1) : 1;
     const after = s.slice(re.lastIndex);
     const before = s.slice(Math.max(0, m.index - 10), m.index + (m[1] ? m[1].length : 0));
@@ -202,7 +247,7 @@ function amounts(t) {
     const digits = m[2].replace('.', '').length;
     if (!cur && /(^|[^\p{L}])(x+|ending|last|no\.?|#)\s*$/iu.test(before) && digits >= 3) continue;
     if (!cur && !m[3] && digits >= 8) continue;
-    out.push({ v: Math.round(num * mult * 100) / 100, cur });
+    out.push({ v: Math.round(n * mult * 100) / 100, cur });
   }
   return out;
 }
@@ -269,8 +314,14 @@ function listWords() {
   [...L().methods, ...L().people].forEach(x => [x.n, ...toks(x.a)].forEach(n => n.toLowerCase().split(/\s+/).forEach(p => w.add(p))));
   return w;
 }
+function inferScope(cat, method, note) {
+  if (cat === 'Tax & government') return 'Business';
+  if (/biz\s*black/i.test(String(method || ''))) return 'Business';
+  if (/\b(gst|advance tax|income tax|mybiz|amazon\s*biz|amazon\s*business|office|vendor)\b/i.test(String(note || ''))) return 'Business';
+  return 'Household';
+}
 function blankDraft() {
-  return { amount: '', category: '', method: S.last.method || '', who: S.me, date: todayIso(), note: '', hints: [], assumedMethod: false };
+  return { amount: '', category: '', method: S.last.method || '', who: S.me, date: todayIso(), note: '', scope: 'Household', scopeManual: false, methodManual: false, hints: [], assumedMethod: false };
 }
 function parseText(raw) {
   const text = norm(raw);
@@ -291,13 +342,16 @@ function parseText(raw) {
     const m = findMethod(seg) || gMethod;
     if (m) { d.method = m.n; d.assumedMethod = false; }
     else {
+      const byCat = d.category && S.lastByCat && S.lastByCat[d.category];
+      if (byCat && L().methods.some(x => x.n === byCat)) d.method = byCat;
       d.assumedMethod = !!d.method;
       if (cardWord && L().methods.filter(x => x.t === 'card').length > 1) { d.method = ''; d.assumedMethod = false; d.hints.push('You said "card": which one?'); }
-      else if (d.method) d.hints.push('Payment method not mentioned: ' + d.method + ' assumed (last used)');
+      else if (d.method) d.hints.push('Payment method not mentioned: ' + d.method + ' assumed' + (byCat ? ' (usual for ' + d.category + ')' : ' (last used)'));
     }
     const p = findPerson(seg) || gPerson;
     if (p) d.who = p.n;
     d.note = parts.length === 1 ? raw.trim() : seg;
+    d.scope = inferScope(d.category, d.method, d.note);
     if (!d.amount) d.hints.push('No amount found');
     else if (a.multi && parts.length === 1) d.hints.push('More than one number found: check the amount');
     if (!d.category) d.hints.push('Category not recognised: choose one (it will be remembered)');
@@ -325,7 +379,17 @@ function learnFrom(d) {
 }
 function makeEntry(d) {
   const now = Date.now();
-  return { id: uid(), date: d.date, amount: Math.round(num(d.amount) * 100) / 100, category: d.category, method: d.method, who: d.who || S.me, note: (d.note || '').trim(), created: now, updated: now, deleted: 0, dirty: true };
+  return {
+    id: uid(), date: d.date, amount: Math.round(num(d.amount) * 100) / 100,
+    category: d.category, method: d.method, who: d.who || S.me,
+    note: (d.note || '').trim(), scope: normScope(d.scope),
+    created: now, updated: now, deleted: 0, dirty: true
+  };
+}
+function findDuplicate(d) {
+  const amt = Math.round(num(d.amount) * 100) / 100;
+  if (!(amt > 0) || !d.category || !d.date) return null;
+  return live().find(e => Math.abs(e.amount - amt) < 0.01 && e.category === d.category && e.date === d.date) || null;
 }
 window.__parse = parseText; // used by tests
 
@@ -335,9 +399,21 @@ function schedSync() { clearTimeout(syncT); syncT = setTimeout(() => sync(false)
 async function api(body) {
   const ac = new AbortController(), tm = setTimeout(() => ac.abort(), 20000);
   let r, j;
-  try { r = await fetch(S.cfg.url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(Object.assign({ key: S.cfg.key }, body)), redirect: 'follow', signal: ac.signal }); }
-  catch (e) { throw new Error(e && e.name === 'AbortError' ? 'The Sheet did not answer in time' : 'Offline'); }
-  finally { clearTimeout(tm); }
+  try {
+    r = await fetch(S.cfg.url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify(Object.assign({ key: S.cfg.key }, body)),
+      redirect: 'follow',
+      signal: ac.signal
+    });
+  } catch (e) {
+    if (e && e.name === 'AbortError') throw new Error('The Sheet did not answer in time');
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) throw new Error('Offline');
+    throw new Error('Could not reach the Google Sheet connector. Check the Web App URL and ensure "Who has access" is set to "Anyone".');
+  } finally {
+    clearTimeout(tm);
+  }
   try { j = await r.json(); } catch (e) { throw new Error('The address did not answer like the Kharcha connector. Check the link.'); }
   if (!j.ok) throw new Error(j.error || 'Sync failed');
   return j;
@@ -355,7 +431,14 @@ function fixEntry(e) {
   if (!e || !/^[\w-]{1,40}$/.test(String(e.id))) return null;
   const date = fixDate(e.date); if (!date) return null;
   const a = num(e.amount);
-  return { id: String(e.id), date, amount: isFinite(a) ? a : 0, category: String(e.category || ''), method: String(e.method || ''), who: String(e.who || ''), note: String(e.note || ''), created: Number(e.created) || 0, updated: Number(e.updated) || 0, deleted: Number(e.deleted) ? 1 : 0 };
+  return {
+    id: String(e.id), date, amount: isFinite(a) ? a : 0,
+    category: String(e.category || ''), method: String(e.method || ''),
+    who: String(e.who || ''), note: String(e.note || ''),
+    scope: normScope(e.scope),
+    created: Number(e.created) || 0, updated: Number(e.updated) || 0,
+    deleted: Number(e.deleted) ? 1 : 0
+  };
 }
 const pending = () => Object.values(S.entries).filter(e => e.dirty).length + (S.lists.dirty ? 1 : 0) + Object.values(S.modules || {}).filter(m => m.dirty).length;
 async function sync(manual) {
@@ -365,7 +448,10 @@ async function sync(manual) {
   try {
     const sent = Object.values(S.entries).filter(e => e.dirty);
     const snap = {}; sent.forEach(e => { snap[e.id] = e.updated; });
-    const body = { action: 'sync', cursor: S.cursor, entries: sent.map(e => ({ id: e.id, date: e.date, amount: e.amount, category: e.category, method: e.method, who: e.who, note: e.note, created: e.created, updated: e.updated, deleted: e.deleted })) };
+    const body = {
+      action: 'sync', cursor: S.cursor,
+      entries: sent.map(e => ({ id: e.id, date: e.date, amount: e.amount, category: e.category, method: e.method, who: e.who, note: e.note, scope: normScope(e.scope), created: e.created, updated: e.updated, deleted: e.deleted }))
+    };
     const listsAt = S.lists.updated;
     const mSent = {}, mSnap = {};
     Object.keys(S.modules || {}).forEach(id => { const m = S.modules[id]; if (m.dirty) { mSent[id] = { value: m.value, updated: m.updated }; mSnap[id] = m.updated; } });
@@ -382,17 +468,31 @@ async function sync(manual) {
       S.entries[e.id] = Object.assign(e, { dirty: false });
     });
     sent.forEach(e => { const loc = S.entries[e.id]; if (loc && loc.updated === snap[e.id]) loc.dirty = false; });
+
+    // Modules sync + clock-skew reconciliation (server force-returns canonical module if rejected)
     const mj = j.modules || {};
-    Object.keys(mj).forEach(id => { const loc = S.modules[id]; if (/^[\w-]{1,30}$/.test(id) && (!loc || !loc.dirty || mj[id].updated >= loc.updated)) S.modules[id] = { value: mj[id].value, updated: mj[id].updated, dirty: false }; });
+    Object.keys(mj).forEach(id => {
+      if (!/^[\w-]{1,30}$/.test(id)) return;
+      const loc = S.modules[id];
+      const untouchedSinceSend = !loc || !loc.dirty || loc.updated === mSnap[id];
+      if (!loc || mj[id].updated >= loc.updated || (untouchedSinceSend && mj[id].updated > 0)) {
+        S.modules[id] = { value: mj[id].value, updated: mj[id].updated, dirty: false };
+      }
+    });
     Object.keys(mSnap).forEach(id => { const loc = S.modules[id]; if (loc && loc.updated === mSnap[id]) loc.dirty = false; });
-    if (skipped) U.warn = skipped + ' row(s) in the Sheet could not be read (bad id or date) and were skipped.'; else U.warn = '';
+
+    U.warn = skipped ? skipped + ' row(s) in the Sheet could not be read (bad id or date) and were skipped.' : '';
+
+    // Lists sync + clock-skew reconciliation
     if (S.listsFirst) {
       S.listsFirst = false;
       if (j.lists) { S.lists.value = j.lists.value; S.lists.updated = j.lists.updated; S.lists.dirty = false; }
       else { S.lists.dirty = true; syncAgain = true; }
+    } else if (j.lists && (!S.lists.dirty || j.lists.updated >= S.lists.updated || S.lists.updated === listsAt)) {
+      S.lists.value = j.lists.value; S.lists.updated = j.lists.updated; S.lists.dirty = false;
+    } else if (S.lists.dirty && S.lists.updated === listsAt) {
+      S.lists.dirty = false;
     }
-    else if (j.lists && (!S.lists.dirty || j.lists.updated >= S.lists.updated)) { S.lists.value = j.lists.value; S.lists.updated = j.lists.updated; S.lists.dirty = false; }
-    else if (S.lists.dirty && S.lists.updated === listsAt) S.lists.dirty = false;
     S.cursor = j.cursor; S.lastSync = Date.now();
     saveNow();
   } catch (e) {
@@ -411,9 +511,9 @@ function setStatus() {
   let t;
   if (!S.cfg.url) t = 'Not connected';
   else if (U.syncing) t = 'Syncing…';
-  else if (U.err) t = (/passcode/i.test(U.err) ? 'Wrong passcode' : 'Offline') + (n ? ' · ' + n + ' waiting' : '');
-  else if (n) t = n + ' waiting';
-  else t = S.lastSync ? 'Synced ' + ago(S.lastSync) : 'Connected';
+  else if (U.err) t = (/passcode/i.test(U.err) ? 'Wrong passcode' : /Offline/i.test(U.err) ? 'Offline' : 'Sync issue') + (n ? ' · ' + n + ' waiting' : '') + ' ↻';
+  else if (n) t = n + ' waiting ↻';
+  else t = (S.lastSync ? 'Synced ' + ago(S.lastSync) : 'Connected') + ' ↻';
   b.textContent = t;
 }
 function ago(ts) {
@@ -427,11 +527,11 @@ function syncTap() { if (!S.cfg.url) { U.tab = 'settings'; render(); } else sync
 
 /* ====================== small UI helpers ====================== */
 let toastT;
-function toast(msg, undoFn) {
+function toast(msg, undoFn, btnLabel) {
   clearTimeout(toastT);
   window.__undo = undoFn;
-  $('toast').innerHTML = `<div class="toast"><span>${esc(msg)}</span>${undoFn ? '<button onclick="window.__undo();hideToast()">Undo</button>' : ''}</div>`;
-  toastT = setTimeout(hideToast, undoFn ? 7000 : 3500);
+  $('toast').innerHTML = `<div class="toast"><span>${esc(msg)}</span>${undoFn ? `<button onclick="window.__undo();hideToast()">${esc(btnLabel || 'Undo')}</button>` : ''}</div>`;
+  toastT = setTimeout(hideToast, undoFn ? 8000 : 3500);
 }
 function hideToast() { $('toast').innerHTML = ''; }
 function openModal(html) { $('modal').innerHTML = `<div class="modal" onclick="if(event.target===this)closeModal()"><div class="sheet">${html}</div></div>`; }
@@ -439,25 +539,34 @@ function closeModal() { $('modal').innerHTML = ''; U.edit = null; }
 function opt(list, sel, ph) { return (ph !== undefined ? `<option value="">${esc(ph)}</option>` : '') + list.map(x => `<option${x === sel ? ' selected' : ''}>${esc(x)}</option>`).join(''); }
 const withCur = (list, v) => (v && !list.includes(v) ? [v, ...list] : list);
 function chips(items, sel, fn) { return `<div class="chips">${items.map(x => `<button class="chip${x === sel ? ' on' : ''}" data-v="${esc(x)}" onclick="${fn}(this.dataset.v)">${esc(x)}</button>`).join('')}</div>`; }
+function scopeBar(val, onFn) {
+  const opts = [['all', 'All'], ['Household', 'Household'], ['Business', 'Business']];
+  return `<div class="seg sm">${opts.map(([k, lbl]) => `<button class="${val === k ? 'on' : ''}" onclick="${onFn}('${k}')">${lbl}</button>`).join('')}</div>`;
+}
+function filterByScope(es) { return U.scope === 'all' ? es : es.filter(e => normScope(e.scope) === U.scope); }
 
-/* ====================== draft editor (shared by quick add, text and edit) ====================== */
+/* ====================== draft editor (shared by type and edit) ====================== */
 function draftHtml(c, i, d) {
   const cats = withCur(L().categories.map(x => x.n), d.category), meths = withCur(L().methods.map(x => x.n), d.method), ppl = withCur(L().people.map(x => x.n), d.who);
   const need = k => (k === 'amount' ? !(num(d.amount) > 0) : !d[k]) ? ' need' : '';
+  const cardTip = (c === 't' && !S.hideHints && window.CardsModule && window.CardsModule.draftHint) ? window.CardsModule.draftHint(d) : '';
   return `<div class="dcard"><div class="grid2">
     <label>Amount (₹)<input class="in${need('amount')}" inputmode="decimal" value="${esc(d.amount)}" oninput="dset('${c}',${i},'amount',this.value)"></label>
     <label>Date<input class="in" type="date" value="${esc(d.date)}" onchange="dset('${c}',${i},'date',this.value)"></label>
-    <label style="grid-column:1/-1">What for<select class="in${need('category')}" onchange="dset('${c}',${i},'category',this.value,1)">${opt(cats, d.category, 'Choose…')}</select></label>
+    <label>What for<select class="in${need('category')}" onchange="dset('${c}',${i},'category',this.value,1)">${opt(cats, d.category, 'Choose…')}</select></label>
+    <label>Book<select class="in" onchange="dset('${c}',${i},'scope',this.value,1)"><option value="Household"${normScope(d.scope) === 'Household' ? ' selected' : ''}>Household</option><option value="Business"${normScope(d.scope) === 'Business' ? ' selected' : ''}>Business</option></select></label>
     <label>Paid by ${d.assumedMethod ? '<span class="assume">assumed</span>' : ''}<select class="in${need('method')}" onchange="dset('${c}',${i},'method',this.value,1)">${opt(meths, d.method, 'Choose…')}</select></label>
     <label>Who<select class="in" onchange="dset('${c}',${i},'who',this.value)">${opt(ppl, d.who)}</select></label>
     <label style="grid-column:1/-1">Note<input class="in" value="${esc(d.note)}" oninput="dset('${c}',${i},'note',this.value)"></label>
-  </div>${d.hints && d.hints.length ? `<div class="hint">${d.hints.map(esc).join('<br>')}</div>` : ''}${c === 't' ? `<button class="lnk" onclick="ddel(${i})">Remove this one</button>` : ''}</div>`;
+  </div>${d.hints && d.hints.length ? `<div class="hint">${d.hints.map(esc).join('<br>')}</div>` : ''}${cardTip}${c === 't' ? `<button class="lnk" onclick="ddel(${i})">Remove this one</button>` : ''}</div>`;
 }
 function getD(c, i) { return c === 't' ? U.drafts[i] : c === 'q' ? U.form : U.edit; }
 function dset(c, i, k, v, re) {
   const d = getD(c, i); if (!d) return;
   d[k] = v;
   if (k === 'method') d.assumedMethod = false;
+  if (k === 'scope') d.scopeManual = true;
+  if ((k === 'category' || k === 'method') && !d.scopeManual && c === 't') d.scope = inferScope(d.category, d.method, d.note);
   if (re) { if (c === 'e') openEdit(null, true); else render(); } else refreshSave();
 }
 function refreshSave() {
@@ -469,34 +578,87 @@ function refreshSave() {
 function ddel(i) { U.drafts.splice(i, 1); render(); }
 
 /* ====================== Add tab ====================== */
+function iosBanner() {
+  const isIos = /iPhone|iPad|iPod/i.test(navigator.userAgent || '');
+  const standalone = window.navigator.standalone || (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches);
+  if (!isIos || standalone || S.iosTipOff) return '';
+  return `<div class="note warn"><div class="row between"><span><b>Tip for iPhone:</b> Tap Share &rarr; <b>Add to Home Screen</b> so Safari never clears your offline data after 7 days.</span><button class="btn small" onclick="S.iosTipOff=true;saveNow();render()">OK</button></div></div>`;
+}
+function topCategories(selected) {
+  const all = L().categories.map(x => x.n);
+  if (U.allCats || all.length <= 9) return { list: all, hasMore: all.length > 9 };
+  const freq = {};
+  live().forEach(e => { freq[e.category] = (freq[e.category] || 0) + 1; });
+  const ranked = [];
+  // Keep top used + core defaults up to 8, always including current selection
+  const byUse = Object.entries(freq).sort((a, b) => b[1] - a[1]).map(x => x[0]).filter(n => all.includes(n));
+  const pool = [...new Set([...TOP_CATS_SEED.filter(n => all.includes(n)), ...byUse, ...all])];
+  pool.slice(0, 8).forEach(n => ranked.push(n));
+  if (selected && all.includes(selected) && !ranked.includes(selected)) ranked.push(selected);
+  return { list: ranked, hasMore: ranked.length < all.length };
+}
 function vAdd() {
   if (!U.form) U.form = blankDraft();
-  return `<div class="seg"><button class="${U.mode === 'quick' ? 'on' : ''}" onclick="U.mode='quick';render()">Quick add</button><button class="${U.mode === 'type' ? 'on' : ''}" onclick="U.mode='type';render()">Type or say it</button></div>${U.mode === 'quick' ? quickHtml() : typeHtml()}${recentMini()}`;
+  return `${iosBanner()}<div class="seg"><button class="${U.mode === 'quick' ? 'on' : ''}" onclick="U.mode='quick';render()">Quick add</button><button class="${U.mode === 'type' ? 'on' : ''}" onclick="U.mode='type';render()">Type or say it</button></div>${U.mode === 'quick' ? quickHtml() : typeHtml()}${recentMini()}`;
 }
 function quickHtml() {
-  const f = U.form, L1 = L();
+  const f = U.form, L1 = L(), tc = topCategories(f.category);
+  const catChips = `<div class="chips">${tc.list.map(x => `<button class="chip${x === f.category ? ' on' : ''}" data-v="${esc(x)}" onclick="qCat(this.dataset.v)">${esc(x)}</button>`).join('')}${tc.hasMore ? `<button class="chip more" type="button" onclick="U.allCats=!U.allCats;render()">${U.allCats ? 'Less ▴' : 'More ▾'}</button>` : ''}</div>`;
   return `<div class="panel">
-    <label>Amount (₹)<input class="in big" inputmode="decimal" placeholder="0" value="${esc(f.amount)}" oninput="U.form.amount=this.value"></label>
-    <h3>What for</h3>${chips(L1.categories.map(x => x.n), f.category, 'qCat')}
+    <div class="row between" style="margin-bottom:4px"><span class="small" style="font-weight:600">Amount (₹)</span>
+      <div class="row" style="gap:4px">
+        <button type="button" class="chip${normScope(f.scope) === 'Household' ? ' on' : ''}" style="min-height:30px;padding:3px 10px;font-size:12px" onclick="qScope('Household')">Household</button>
+        <button type="button" class="chip${normScope(f.scope) === 'Business' ? ' on' : ''}" style="min-height:30px;padding:3px 10px;font-size:12px" onclick="qScope('Business')">Business</button>
+      </div>
+    </div>
+    <input class="in big" inputmode="decimal" placeholder="0" value="${esc(f.amount)}" oninput="U.form.amount=this.value;refreshHint()">
+    <h3>What for</h3>${catChips}
     <h3>Paid by</h3>${chips(L1.methods.map(x => x.n), f.method, 'qMeth')}
+    <div id="addHint">${hintsHtml()}</div>
     ${L1.people.length > 1 ? `<h3>Who paid</h3>${chips(L1.people.map(x => x.n), f.who, 'qWho')}` : ''}
-    <div class="grid2" style="margin-top:12px"><label>Date<input class="in" type="date" value="${esc(f.date)}" onchange="U.form.date=this.value"></label>
-    <label>Note (optional)<input class="in" value="${esc(f.note)}" oninput="U.form.note=this.value"></label></div>
-    <button class="btn primary block" id="saveBtn" onclick="qSave()">Save expense</button></div>`;
+    <div class="grid2" style="margin-top:10px"><label>Date<input class="in" type="date" value="${esc(f.date)}" onchange="U.form.date=this.value;refreshHint()"></label>
+    <label>Note (optional)<input class="in" placeholder="e.g. Swiggy, Amazon Business" value="${esc(f.note)}" oninput="U.form.note=this.value;refreshHint()"></label></div>
+    <button class="btn primary block sticky-save" id="saveBtn" onclick="qSave()">Save expense</button></div>`;
 }
-function qCat(v) { U.form.category = v; render(); }
-function qMeth(v) { U.form.method = v; render(); }
+function qCat(v) {
+  U.form.category = v;
+  // Per-category payment method memory (unless user already chose a method on this draft)
+  if (!U.form.methodManual && S.lastByCat && S.lastByCat[v] && L().methods.some(m => m.n === S.lastByCat[v])) {
+    U.form.method = S.lastByCat[v];
+  }
+  if (!U.form.scopeManual) U.form.scope = inferScope(U.form.category, U.form.method, U.form.note);
+  render();
+}
+function qMeth(v) {
+  U.form.method = v; U.form.methodManual = true;
+  if (!U.form.scopeManual) U.form.scope = inferScope(U.form.category, U.form.method, U.form.note);
+  render();
+}
 function qWho(v) { U.form.who = v; render(); }
-function qSave() {
-  const f = U.form, m = missing(f);
-  if (m.length) { toast('Still needed: ' + m.join(', ')); return; }
+function qScope(v) { U.form.scope = normScope(v); U.form.scopeManual = true; render(); }
+
+function commitQuickSave() {
+  const f = U.form;
   const e = makeEntry(f);
   learnFrom(f);
-  S.entries[e.id] = e; S.last = { method: f.method, category: f.category };
+  S.entries[e.id] = e;
+  S.last = { method: f.method, category: f.category };
+  S.lastByCat = S.lastByCat || {};
+  S.lastByCat[f.category] = f.method;
   U.lastSaved = [e.id]; saveNow();
   U.form = Object.assign(blankDraft(), { who: f.who });
   schedSync(); render();
   toast('Saved ' + inr(e.amount) + ' · ' + e.category, undoSaved);
+}
+function qSave() {
+  const f = U.form, m = missing(f);
+  if (m.length) { toast('Still needed: ' + m.join(', ')); return; }
+  const dup = findDuplicate(f);
+  if (dup) {
+    openModal(`<h2>Possible duplicate</h2><p><b>${inr(dup.amount)} · ${esc(dup.category)}</b> was already added by <b>${esc(dup.who || 'someone')}</b> on ${esc(dup.date)}${dup.note ? ' (' + esc(dup.note) + ')' : ''}.</p><div class="row" style="margin-top:12px"><button class="btn primary" onclick="closeModal();commitQuickSave()">Save anyway</button><button class="btn" onclick="closeModal()">Cancel</button></div>`);
+    return;
+  }
+  commitQuickSave();
 }
 function undoSaved() {
   U.lastSaved.forEach(id => { const e = S.entries[id]; if (e) { e.deleted = 1; e.updated = Date.now(); e.dirty = true; } });
@@ -516,17 +678,31 @@ function readIt() {
   if (!t) { toast('Type or dictate an expense first.'); return; }
   U.drafts = parseText(t); render();
 }
-function tSave() {
-  const bad = U.drafts.map((d, i) => [i + 1, missing(d)]).filter(x => x[1].length);
-  if (bad.length) { toast(bad.map(x => (U.drafts.length > 1 ? 'Expense ' + x[0] + ': ' : 'Still needed: ') + x[1].join(', ')).join(' · ')); return; }
+function commitTypeSave() {
   const ids = [];
-  U.drafts.forEach(d => { const e = makeEntry(d); learnFrom(d); S.entries[e.id] = e; ids.push(e.id); S.last = { method: d.method, category: d.category }; });
+  S.lastByCat = S.lastByCat || {};
+  U.drafts.forEach(d => {
+    const e = makeEntry(d); learnFrom(d); S.entries[e.id] = e; ids.push(e.id);
+    S.last = { method: d.method, category: d.category };
+    S.lastByCat[d.category] = d.method;
+  });
   const total = U.drafts.reduce((s, d) => s + num(d.amount), 0);
   U.lastSaved = ids; U.drafts = []; U.text = ''; saveNow(); schedSync(); render();
   toast('Saved ' + ids.length + (ids.length > 1 ? ' expenses · ' : ' expense · ') + inr(total), undoSaved);
 }
+function tSave() {
+  const bad = U.drafts.map((d, i) => [i + 1, missing(d)]).filter(x => x[1].length);
+  if (bad.length) { toast(bad.map(x => (U.drafts.length > 1 ? 'Expense ' + x[0] + ': ' : 'Still needed: ') + x[1].join(', ')).join(' · ')); return; }
+  const dup = U.drafts.map(findDuplicate).find(Boolean);
+  if (dup) {
+    openModal(`<h2>Possible duplicate</h2><p><b>${inr(dup.amount)} · ${esc(dup.category)}</b> was already added by <b>${esc(dup.who || 'someone')}</b> on ${esc(dup.date)}.</p><div class="row" style="margin-top:12px"><button class="btn primary" onclick="closeModal();commitTypeSave()">Save anyway</button><button class="btn" onclick="closeModal()">Cancel</button></div>`);
+    return;
+  }
+  commitTypeSave();
+}
 function entRow(e) {
-  return `<div class="ent" data-id="${esc(e.id)}" role="button"><div><div>${esc(e.category)}${e.note ? ' <span class="sub">· ' + esc(e.note.length > 38 ? e.note.slice(0, 38) + '…' : e.note) + '</span>' : ''}</div><div class="m">${esc(e.method)} · ${esc(e.who)}${e.dirty ? ' · waiting to sync' : ''}</div></div><div class="a">${inr(e.amount)}</div></div>`;
+  const biz = normScope(e.scope) === 'Business' ? '<span class="tag">Biz</span>' : '';
+  return `<div class="ent" data-id="${esc(e.id)}" role="button"><div><div>${esc(e.category)}${biz}${e.note ? ' <span class="sub">· ' + esc(e.note.length > 38 ? e.note.slice(0, 38) + '…' : e.note) + '</span>' : ''}</div><div class="m">${esc(e.method)} · ${esc(e.who)}${e.dirty ? ' · waiting to sync' : ''}</div></div><div class="a">${inr(e.amount)}</div></div>`;
 }
 function recentMini() {
   const r = live().sort((a, b) => b.created - a.created).slice(0, 4);
@@ -538,18 +714,37 @@ function monthsList() {
   const s = new Set(live().map(e => ymOf(e.date))); s.add(ymOf(todayIso()));
   return [...s].sort().reverse();
 }
+function setScope(v) { U.scope = v; U.autoScope = false; try { localStorage.setItem('kharcha_scope', v); } catch (e) { /* private mode */ } render(); }
+// Summary starts on Household when Business entries exist, so a large business payment does not distort the family
+// view. Recent stays on All unless the person chose a scope. A choice is remembered on this phone.
+function initScope(forSummary) {
+  try { const sv = localStorage.getItem('kharcha_scope'); if (sv === 'all' || sv === 'Household' || sv === 'Business') { U.scope = sv; return; } } catch (e) { /* ignore */ }
+  if (forSummary && live().some(e => normScope(e.scope) === 'Business')) { U.scope = 'Household'; U.autoScope = true; }
+  else if (!forSummary && U.autoScope) { U.scope = 'all'; U.autoScope = false; }
+}
 function vRecent() {
+  initScope(false);
   if (!U.month) U.month = ymOf(todayIso());
   const ms = monthsList(); if (!ms.includes(U.month)) ms.unshift(U.month);
-  return `${U.warn ? '<div class="note bad">' + esc(U.warn) + '</div>' : ''}<div class="panel"><div class="grid2"><label>Month<select class="in" onchange="U.month=this.value;render()">${ms.map(m => `<option value="${m}"${m === U.month ? ' selected' : ''}>${ymLabel(m)}</option>`).join('')}</select></label>
-  <label>Search<input class="in" id="q" value="${esc(U.q)}" placeholder="note, category, who…" oninput="U.q=this.value;renderList()"></label></div><div id="lst">${listHtml()}</div></div>`;
+  const meths = [...new Set([...L().methods.map(m => m.n), ...live().map(e => e.method).filter(Boolean)])];
+  return `${U.warn ? '<div class="note bad">' + esc(U.warn) + '</div>' : ''}<div class="panel">
+    ${scopeBar(U.scope, 'setScope')}
+    <div class="grid2">
+      <label>Month<select class="in" onchange="U.month=this.value;render()">${ms.map(m => `<option value="${m}"${m === U.month ? ' selected' : ''}>${ymLabel(m)}</option>`).join('')}</select></label>
+      <label>Paid by<select class="in" onchange="U.mFilter=this.value;renderList()"><option value="">All methods</option>${meths.map(m => `<option value="${esc(m)}"${m === U.mFilter ? ' selected' : ''}>${esc(m)}</option>`).join('')}</select></label>
+      <label style="grid-column:1/-1">Search<input class="in" id="q" value="${esc(U.q)}" placeholder="note, category, who…" oninput="U.q=this.value;renderList()"></label>
+    </div><div id="lst">${listHtml()}</div></div>`;
 }
 function listHtml() {
   const q = norm(U.q || '');
-  const es = live().filter(e => ymOf(e.date) === U.month && (!q || norm([e.category, e.method, e.who, e.note, e.amount].join(' ')).includes(q))).sort((a, b) => b.date.localeCompare(a.date) || b.created - a.created);
+  const es = filterByScope(live()).filter(e =>
+    ymOf(e.date) === U.month &&
+    (!U.mFilter || e.method === U.mFilter) &&
+    (!q || norm([e.category, e.method, e.who, e.note, e.amount, e.scope].join(' ')).includes(q))
+  ).sort((a, b) => b.date.localeCompare(a.date) || b.created - a.created);
   if (!es.length) return '<p class="sub">No expenses here yet.</p>';
   const total = es.reduce((s, e) => s + e.amount, 0);
-  let h = `<p style="margin-top:12px"><b>${inr(total)}</b> <span class="sub">in ${es.length} expense${es.length > 1 ? 's' : ''}</span></p>`, day = '', dsum = 0, buf = '';
+  let h = `<p style="margin-top:12px"><b>${inr(total)}</b> <span class="sub">in ${es.length} expense${es.length > 1 ? 's' : ''}${U.mFilter ? ' on ' + esc(U.mFilter) : ''}</span></p>`, day = '', dsum = 0, buf = '';
   const flush = () => { if (day) h += `<div class="day"><span>${new Date(parseIso(day)).toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' })}</span><span>${inr(dsum)}</span></div>${buf}`; };
   es.forEach(e => { if (e.date !== day) { flush(); day = e.date; dsum = 0; buf = ''; } dsum += e.amount; buf += entRow(e); });
   flush();
@@ -559,7 +754,7 @@ function renderList() { const l = $('lst'); if (l) l.innerHTML = listHtml(); }
 function openEdit(id, keep) {
   if (!keep) {
     const e = S.entries[id]; if (!e) return;
-    U.edit = Object.assign({}, e, { amount: String(e.amount), hints: [], assumedMethod: false });
+    U.edit = Object.assign({}, e, { amount: String(e.amount), scope: normScope(e.scope), hints: [], assumedMethod: false });
   }
   const d = U.edit;
   openModal(`<h2>Edit expense</h2>${draftHtml('e', 0, d)}<div class="row between" style="margin-top:8px"><button class="btn danger" data-id="${esc(d.id)}" onclick="delEntry(this.dataset.id)">Delete</button><div class="row"><button class="btn" onclick="closeModal()">Cancel</button><button class="btn primary" onclick="saveEdit()">Save</button></div></div>`);
@@ -568,7 +763,7 @@ function saveEdit() {
   const d = U.edit, m = missing(d);
   if (m.length) { toast('Still needed: ' + m.join(', ')); return; }
   const e = S.entries[d.id]; if (!e) return;
-  Object.assign(e, { date: d.date, amount: Math.round(num(d.amount) * 100) / 100, category: d.category, method: d.method, who: d.who, note: (d.note || '').trim(), updated: Date.now(), dirty: true });
+  Object.assign(e, { date: d.date, amount: Math.round(num(d.amount) * 100) / 100, category: d.category, method: d.method, who: d.who, note: (d.note || '').trim(), scope: normScope(d.scope), updated: Date.now(), dirty: true });
   closeModal(); saveNow(); schedSync(); render(); toast('Updated');
 }
 function delEntry(id) {
@@ -580,37 +775,52 @@ function delEntry(id) {
 
 /* ====================== Summary tab ====================== */
 function vSummary() {
+  initScope(true);
   if (!U.month) U.month = ymOf(todayIso());
-  const es = live().filter(e => ymOf(e.date) === U.month);
-  const prev = live().filter(e => ymOf(e.date) === shiftYm(U.month, -1)).reduce((s, e) => s + e.amount, 0);
+  const allScoped = filterByScope(live());
+  const es = allScoped.filter(e => ymOf(e.date) === U.month);
+  const prev = allScoped.filter(e => ymOf(e.date) === shiftYm(U.month, -1)).reduce((s, e) => s + e.amount, 0);
   const total = es.reduce((s, e) => s + e.amount, 0);
   const group = k => { const m = {}; es.forEach(e => { m[e[k]] = (m[e[k]] || 0) + e.amount; }); return Object.entries(m).sort((a, b) => b[1] - a[1]); };
   const bars = rows => { const mx = rows.length ? rows[0][1] : 1; return rows.map(([n, v]) => `<div style="margin:9px 0"><div class="row between"><span>${esc(n)}</span><b>${inr(v)}</b></div><div class="bar"><i style="width:${Math.max(2, v / mx * 100)}%"></i></div></div>`).join(''); };
   const diff = prev ? ((total - prev) / prev * 100) : null;
-  return `<div class="panel"><div class="row between"><button class="btn small" onclick="U.month=shiftYm(U.month,-1);render()">‹</button><b>${ymLabel(U.month)}</b><button class="btn small" onclick="U.month=shiftYm(U.month,1);render()">›</button></div>
-  <p class="big2" style="margin-top:10px">${inr(total)}</p><p class="sub">${es.length} expense${es.length === 1 ? '' : 's'}${diff !== null ? ' · ' + (diff >= 0 ? '↑' : '↓') + Math.abs(diff).toFixed(0) + '% vs ' + ymLabel(shiftYm(U.month, -1)) + ' (' + inr(prev) + ')' : ''}</p></div>
+  return `<div class="panel">${scopeBar(U.scope, 'setScope')}<div class="row between"><button class="btn small" onclick="U.month=shiftYm(U.month,-1);render()">‹</button><b>${ymLabel(U.month)}</b><button class="btn small" onclick="U.month=shiftYm(U.month,1);render()">›</button></div>
+  <p class="big2" style="margin-top:10px">${inr(total)}</p><p class="sub">${es.length} expense${es.length === 1 ? '' : 's'}${U.scope !== 'all' ? ' (' + U.scope + ')' : ''}${diff !== null ? ' · ' + (diff >= 0 ? '↑' : '↓') + Math.abs(diff).toFixed(0) + '% vs ' + ymLabel(shiftYm(U.month, -1)) + ' (' + inr(prev) + ')' : ''}</p></div>
   ${es.length ? `<div class="panel"><h2>By category</h2>${bars(group('category'))}</div><div class="panel"><h2>By payment method</h2>${bars(group('method'))}</div>${L().people.length > 1 ? `<div class="panel"><h2>By person</h2>${bars(group('who'))}</div>` : ''}` : '<div class="panel"><p class="sub">Nothing recorded for this month.</p></div>'}`;
 }
 
 /* ====================== Settings tab ====================== */
 function vSettings() {
-  const c = S.cfg, ppl = L().people.map(p => p.n);
+  const c = S.cfg, ppl = L().people.map(p => p.n), learnedN = Object.keys(S.learn || {}).length;
   return `<div class="panel"><h2>You</h2><label>This phone belongs to<select class="in" onchange="S.me=this.value;saveNow();render()">${opt(withCur(ppl, S.me), S.me, 'Choose…')}</select></label>
-  <p class="sub">New expenses are saved under this name unless you pick someone else.</p></div>
+  <p class="sub">New expenses are saved under this name unless you pick someone else.</p>
+  <h3>Display on this phone</h3>
+  <label class="chk"><input type="checkbox" ${!S.hideCards ? 'checked' : ''} onchange="S.hideCards=!this.checked;saveNow();render()"> Show Cards tab on this phone</label>
+  <label class="chk"><input type="checkbox" ${!S.hideHints ? 'checked' : ''} onchange="S.hideHints=!this.checked;saveNow();render()"> Show card tips on the Add screen</label>
+  <p class="sub">Turn off the Cards tab on a phone that only needs simple daily expense tracking.</p></div>
   <div class="panel"><h2>Google Sheet connection</h2>
-    ${c.url ? `<div class="kv"><span>Status</span><b>${esc(U.err ? (/passcode/i.test(U.err) ? 'Wrong passcode' : 'Offline') : U.syncing ? 'Syncing…' : 'Connected')}</b></div><div class="kv"><span>Waiting to sync</span><b>${pending()}</b></div><div class="kv"><span>Last sync</span><b>${S.lastSync ? ago(S.lastSync) : 'never'}</b></div>` : '<div class="note warn">Not connected. Entries are saved on this phone only. Connect the Google Sheet to share with your family and keep a backup.</div>'}
+    ${c.url ? `<div class="kv"><span>Status</span><b>${esc(U.err ? (/passcode/i.test(U.err) ? 'Wrong passcode' : /Offline/i.test(U.err) ? 'Offline' : 'Sync issue') : U.syncing ? 'Syncing…' : 'Connected')}</b></div><div class="kv"><span>Waiting to sync</span><b>${pending()}</b></div><div class="kv"><span>Last sync</span><b>${S.lastSync ? ago(S.lastSync) : 'never'}</b></div>` : '<div class="note warn">Not connected. Entries are saved on this phone only. Connect the Google Sheet to share with your family and keep a backup.</div>'}
     <label>Connector address (from Google Apps Script)<input class="in" id="cfgUrl" value="${esc(c.url)}" placeholder="https://script.google.com/macros/s/…/exec" autocapitalize="off" autocorrect="off"></label>
     <label style="margin-top:8px">Passcode<input class="in" id="cfgKey" type="password" value="${esc(c.key)}" autocapitalize="off" autocorrect="off"></label>
     <div class="row" style="margin-top:10px"><button class="btn primary" onclick="saveCfg()">Save and test</button>${c.url ? '<button class="btn" onclick="sync(true)">Sync now</button>' : ''}</div>
-    ${c.url ? `<h3>Add another phone</h3><p class="sub">Send this link to the other phone. Opening it connects that phone to the same Sheet. The link contains the passcode, so send it only to family.</p><div class="row"><button class="btn" onclick="shareLink()">Share setup link</button></div>` : ''}
+    ${c.url ? `<h3>Add another phone</h3><p class="sub">Send this link to the other phone. It contains the passcode, so send it only to family and delete the message after they connect.</p><div class="row"><button class="btn" onclick="shareLink()">Share setup link</button></div>` : ''}
   </div>
   <div class="panel"><h2>Your lists</h2><p class="sub">Words you add here are what the typed entry understands. Add the words your family really uses, in English or Hindi.</p>
-    <div class="row" style="flex-wrap:wrap"><button class="btn" onclick="editList('categories')">Categories</button><button class="btn" onclick="editList('methods')">Cards and payment methods</button><button class="btn" onclick="editList('people')">People</button></div></div>
+    <div class="row" style="flex-wrap:wrap"><button class="btn" onclick="editList('categories')">Categories</button><button class="btn" onclick="editList('methods')">Cards and payment methods</button><button class="btn" onclick="editList('people')">People</button><button class="btn" onclick="viewLearned()">Learned words (${learnedN})</button></div></div>
   <div class="panel"><h2>Your data</h2><div class="row" style="flex-wrap:wrap"><button class="btn" onclick="exportCsv()">Download as spreadsheet (CSV)</button><button class="btn" onclick="exportJson()">Backup file</button><label class="btn" style="margin:0">Restore backup<input type="file" accept=".json,application/json" style="display:none" onchange="importJson(this)"></label></div>
     <p class="sub">Once synced, your Google Sheet is also a full copy of every expense.</p></div>
-  <div class="panel"><h2>Install on this phone</h2>${U.install ? '<button class="btn primary" onclick="installApp()">Install app</button>' : '<p class="sub"><b>iPhone:</b> open this page in Safari, tap Share, then Add to Home Screen.<br><b>Android:</b> open in Chrome, tap the menu, then Install app (or Add to Home screen).</p>'}
+  <div class="panel"><h2>Install on this phone</h2>${U.swWait ? '<p><button class="btn primary" id="updNow" onclick="applyUpdate()">Update app now</button></p>' : ''}${U.install ? '<button class="btn primary" onclick="installApp()">Install app</button>' : '<p class="sub"><b>iPhone:</b> open this page in Safari, tap Share, then Add to Home Screen.<br><b>Android:</b> open in Chrome, tap the menu, then Install app (or Add to Home screen).</p>'}
     <p class="sub">Version ${VERSION}</p></div>`;
 }
+function viewLearned() {
+  const ks = Object.keys(S.learn || {});
+  const body = ks.length
+    ? ks.map(w => `<div class="kv"><span><b>${esc(w)}</b> &rarr; ${esc(S.learn[w])}</span><button class="lnk" data-w="${esc(w)}" onclick="delLearned(this.dataset.w)">Remove</button></div>`).join('')
+    : '<p class="sub">No auto-learned words yet. When you pick a category for a new note, Kharcha remembers the word here.</p>';
+  openModal(`<h2>Learned words</h2>${body}<div class="row" style="margin-top:12px">${ks.length ? '<button class="btn danger" onclick="S.learn={};saveNow();closeModal();render();toast(\'Cleared learned words\')">Clear all</button>' : ''}<button class="btn" onclick="closeModal()">Close</button></div>`);
+}
+function delLearned(w) { delete S.learn[w]; saveNow(); viewLearned(); render(); }
+
 async function saveCfg() {
   const url = $('cfgUrl').value.trim(), key = $('cfgKey').value.trim();
   if (!/^https:\/\/script\.google\.com\/.+\/exec$|^https?:\/\/(localhost|127\.0\.0\.1)/.test(url)) { toast('That does not look like the connector address. It starts with https://script.google.com and ends with /exec'); return; }
@@ -622,8 +832,8 @@ async function saveCfg() {
 function shareLink() {
   const p = btoa(unescape(encodeURIComponent(JSON.stringify({ u: S.cfg.url, k: S.cfg.key }))));
   const link = location.origin + location.pathname + '#cfg=' + encodeURIComponent(p);
-  if (navigator.share) navigator.share({ title: 'Kharcha', text: 'Open this to connect to our household expenses:', url: link }).catch(() => {});
-  else if (navigator.clipboard) navigator.clipboard.writeText(link).then(() => toast('Link copied. Send it to the other phone.'), () => prompt('Copy this link', link));
+  if (navigator.share) navigator.share({ title: 'Kharcha', text: 'Open this to connect to our household expenses (delete this message after connecting):', url: link }).catch(() => {});
+  else if (navigator.clipboard) navigator.clipboard.writeText(link).then(() => toast('Link copied. Send it to the other phone and delete the message after connecting.'), () => prompt('Copy this link', link));
   else prompt('Copy this link', link);
 }
 function installApp() { if (U.install) { U.install.prompt(); U.install = null; render(); } }
@@ -632,7 +842,7 @@ window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); U.inst
 /* ----- list editor ----- */
 function editList(kind) {
   const items = L()[kind];
-  const row = (it, i) => kind === 'categories'
+  const row = it => kind === 'categories'
     ? `<div class="lrow" data-o="${esc(it.n)}"><input class="in f-n" placeholder="Category name" value="${esc(it.n)}"><input class="in f-k" placeholder="Words that mean this (comma separated)" value="${esc(it.k)}"><button class="lnk" onclick="this.parentNode.remove()">Remove</button></div>`
     : kind === 'methods'
       ? `<div class="lrow" data-o="${esc(it.n)}"><input class="in f-n" placeholder="e.g. HDFC Infinia" value="${esc(it.n)}"><select class="in f-t">${['card', 'upi', 'cash', 'bank', 'other'].map(t => `<option${t === it.t ? ' selected' : ''}>${t}</option>`).join('')}</select><input class="in f-a" placeholder="Short names you use (comma separated)" value="${esc(it.a)}"><button class="lnk" onclick="this.parentNode.remove()">Remove</button></div>`
@@ -640,7 +850,7 @@ function editList(kind) {
   window.__lrow = it => row(it || (kind === 'categories' ? { n: '', k: '' } : kind === 'methods' ? { n: '', t: 'card', a: '' } : { n: '', a: '' }));
   const title = { categories: 'Categories', methods: 'Cards and payment methods', people: 'People' }[kind];
   openModal(`<h2>${title}</h2><div id="lrows">${items.map(row).join('')}</div><button class="btn small" style="margin-top:8px" onclick="document.getElementById('lrows').insertAdjacentHTML('beforeend',window.__lrow())">+ Add</button>
-  ${kind === 'methods' ? '<p class="sub">Short names help the typed entry: for a card called "HDFC Infinia" add "infinia".</p>' : ''}
+  ${kind === 'methods' ? '<p class="sub">Short names help the typed entry: for a card called "HDFC BizBlack 1" add "bizblack 1".</p>' : ''}
   <p class="sub">Renaming updates your past expenses too.</p>
   <div class="row" style="margin-top:10px"><button class="btn primary" onclick="saveList('${kind}')">Save</button><button class="btn" onclick="closeModal()">Cancel</button></div>`);
 }
@@ -659,9 +869,12 @@ function saveList(kind) {
     Object.values(S.entries).forEach(e => { if (ren[e[field]]) { e[field] = ren[e[field]]; e.updated = Date.now(); e.dirty = true; } });
     if (kind === 'people' && ren[S.me]) S.me = ren[S.me];
     if (kind === 'methods' && ren[S.last.method]) S.last.method = ren[S.last.method];
+    if (kind === 'methods') Object.keys(S.lastByCat || {}).forEach(c => { if (ren[S.lastByCat[c]]) S.lastByCat[c] = ren[S.lastByCat[c]]; });
     if (kind === 'categories') Object.keys(S.learn).forEach(w => { if (ren[S.learn[w]]) S.learn[w] = ren[S.learn[w]]; });
   }
   L()[kind] = out; S.lists.updated = Date.now(); S.lists.dirty = true;
+  // Tell modules about renames so they can update their own saved data (core never reads module data).
+  if (Object.keys(ren).length) MODULES.forEach(m => { try { if (m && typeof m.onListRename === 'function') m.onListRename(kind, Object.assign({}, ren)); } catch (e) { /* a module must not break saving */ } });
   closeModal(); saveNow(); schedSync(); render(); toast('Saved');
 }
 
@@ -673,11 +886,11 @@ function download(name, type, text) {
 }
 function exportCsv() {
   const q = v => { let t = String(v == null ? '' : v); if (/^[=+\-@\t\r]/.test(t) && typeof v === 'string') t = "'" + t; return '"' + t.replace(/"/g, '""') + '"'; };
-  const rows = [['Date', 'Amount', 'Category', 'Paid by', 'Who', 'Note']].concat(live().sort((a, b) => a.date.localeCompare(b.date)).map(e => [e.date, e.amount, e.category, e.method, e.who, e.note]));
-  download('kharcha-' + todayIso() + '.csv', 'text/csv', '﻿' + rows.map(r => r.map(q).join(',')).join('\r\n'));
+  const rows = [['Date', 'Amount', 'Category', 'Paid by', 'Who', 'Scope', 'Note']].concat(live().sort((a, b) => a.date.localeCompare(b.date)).map(e => [e.date, e.amount, e.category, e.method, e.who, normScope(e.scope), e.note]));
+  download('kharcha-' + todayIso() + '.csv', 'text/csv', '\uFEFF' + rows.map(r => r.map(q).join(',')).join('\r\n'));
 }
 function exportJson() {
-  download('kharcha-backup-' + todayIso() + '.json', 'application/json', JSON.stringify({ app: 'kharcha', version: 1, exported: new Date().toISOString(), me: S.me, lists: S.lists.value, entries: Object.values(S.entries).map(e => { const c = Object.assign({}, e); delete c.dirty; return c; }) }));
+  download('kharcha-backup-' + todayIso() + '.json', 'application/json', JSON.stringify({ app: 'kharcha', version: 1, exported: new Date().toISOString(), me: S.me, lists: S.lists.value, modules: S.modules, entries: Object.values(S.entries).map(e => { const c = Object.assign({}, e); delete c.dirty; return c; }) }));
 }
 function importJson(inp) {
   const f = inp.files[0]; if (!f) return;
@@ -688,6 +901,27 @@ function importJson(inp) {
       if (o.app !== 'kharcha' || !Array.isArray(o.entries)) throw new Error('not a Kharcha backup');
       let n = 0;
       o.entries.forEach(raw => { const e = fixEntry(raw); if (!e) return; const loc = S.entries[e.id]; if (!loc || e.updated > loc.updated) { S.entries[e.id] = Object.assign(e, { dirty: true }); n++; } });
+      if (o.modules && typeof o.modules === 'object') {
+        S.modules = S.modules || {};
+        Object.keys(o.modules).forEach(id => {
+          const inc = o.modules[id];
+          if (!/^[\w-]{1,30}$/.test(id) || !inc || inc.value == null || JSON.stringify(inc.value).length > 45000) return;
+          const loc = S.modules[id];
+          if (!loc || Number(inc.updated) > Number(loc.updated)) S.modules[id] = { value: inc.value, updated: Number(inc.updated) || Date.now(), dirty: true };
+        });
+      }
+      if (o.lists && typeof o.lists === 'object' && S.setup) {
+        // Settings is only reachable after setup, so add any categories, payment methods and people the backup has that this phone lacks
+        let added = 0;
+        ['categories', 'methods', 'people'].forEach(k => (Array.isArray(o.lists[k]) ? o.lists[k] : []).forEach(it => {
+          if (!it || typeof it.n !== 'string' || !it.n.trim()) return;
+          if (L()[k].some(x => x.n.toLowerCase() === it.n.trim().toLowerCase())) return;
+          const c = { n: it.n.trim().slice(0, 60) };
+          ['k', 't', 'a'].forEach(f => { if (typeof it[f] === 'string') c[f] = it[f].slice(0, 300); });
+          L()[k].push(c); added++;
+        }));
+        if (added) { S.lists.updated = Date.now(); S.lists.dirty = true; }
+      }
       if (o.lists && !S.setup) { S.lists.value = o.lists; S.lists.updated = Date.now(); S.lists.dirty = true; }
       saveNow(); schedSync(); render(); toast('Restored ' + n + ' expenses.');
     } catch (e) { toast('That file is not a Kharcha backup.'); }
@@ -702,7 +936,7 @@ function vWelcome() {
   <label style="margin-top:8px">Who shares this with you? (optional)<input class="in" id="wPartner" placeholder="e.g. Priya"></label>
   <label style="margin-top:8px">They are your<select class="in" id="wRel"><option value="wife,patni,biwi,पत्नी">wife</option><option value="husband,pati,पति">husband</option><option value="partner">partner</option><option value="">other</option></select></label>
   <p class="sub">This lets you type "wife paid 850 for…" and have it noted under her name.</p>
-  <label style="margin-top:8px">Cards you use (optional, separate with commas)<input class="in" id="wCards" placeholder="e.g. HDFC Infinia, Axis Magnus, Amazon Pay ICICI"></label>
+  <label style="margin-top:8px">Cards you use (optional, separate with commas)<input class="in" id="wCards" placeholder="e.g. HDFC BizBlack 1, HDFC BizBlack 2, HDFC Infinia, Axis Magnus"></label>
   <p class="sub">Cash and UPI are added for you. A card shown here will be recognised when you type its name.</p>
   <button class="btn primary block" onclick="startApp()">Start</button>
   <p class="sub" style="margin-top:14px">Already set up on another phone? Open the setup link you were sent, or paste it here:</p>
@@ -754,7 +988,10 @@ function joinAs(n) { S.me = n; S.setup = true; S.join = false; saveNow(); render
 
 /* ====================== shell ====================== */
 function tabsDef() {
-  return [{ id: 'add', t: 'Add', i: '➕' }, { id: 'recent', t: 'Recent', i: '🧾' }, { id: 'summary', t: 'Summary', i: '📊' }].concat(MODULES.map(m => ({ id: 'm_' + m.id, t: m.label, i: m.icon || '▣' }))).concat([{ id: 'settings', t: 'Settings', i: '⚙️' }]);
+  const mods = MODULES.filter(m => !(m.id === 'cards' && S.hideCards));
+  return [{ id: 'add', t: 'Add', i: '➕' }, { id: 'recent', t: 'Recent', i: '🧾' }, { id: 'summary', t: 'Summary', i: '📊' }]
+    .concat(mods.map(m => ({ id: 'm_' + m.id, t: m.label, i: m.icon || '▣' })))
+    .concat([{ id: 'settings', t: 'Settings', i: '⚙️' }]);
 }
 function render() {
   const view = $('view'), tabs = $('tabs');
@@ -776,12 +1013,44 @@ if (location.hash.startsWith('#cfg=')) {
   if (!S.setup || !S.cfg.url) handleCfg(enc); else render();
 } else { render(); if (S.join && S.cfg.url && !S.setup) joinSync(); }
 window.addEventListener('online', () => sync(false));
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') {
-  if (U.form && !U.form.amount && !U.form.note && U.form.date !== todayIso()) { U.form.date = todayIso(); if (U.tab === 'add' && !(document.activeElement && /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName))) render(); } sync(false); setStatus(); } });
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible') {
+    if (U.form && !U.form.amount && !U.form.note && U.form.date !== todayIso()) {
+      U.form.date = todayIso();
+      if (U.tab === 'add' && !(document.activeElement && /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName))) render();
+    }
+    sync(false); setStatus();
+  }
+});
 setInterval(() => { if (document.visibilityState === 'visible') sync(false); }, 180000);
 if (S.cfg.url && S.setup) sync(false);
-if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
+
+/* Controlled Service Worker registration + "Update ready" prompt */
+if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
+  // Reload only after the person tapped "Refresh". A first install also fires controllerchange
+  // (the worker claims the page); reloading then would wipe a half-finished onboarding.
+  let reloading = false, userClickedUpdate = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (userClickedUpdate && !reloading) { reloading = true; location.reload(); }
+  });
+  navigator.serviceWorker.register('sw.js').then(reg => {
+    window.applyUpdate = () => { if (U.swWait) { userClickedUpdate = true; U.swWait.postMessage({ type: 'SKIP_WAITING' }); } };
+    const promptUpdate = w => {
+      if (!w) return;
+      U.swWait = w; if (U.tab === 'settings') render();
+      toast('App update ready', () => { userClickedUpdate = true; w.postMessage({ type: 'SKIP_WAITING' }); }, 'Refresh');
+    };
+    if (reg.waiting) promptUpdate(reg.waiting);
+    reg.addEventListener('updatefound', () => {
+      const nw = reg.installing;
+      if (!nw) return;
+      nw.addEventListener('statechange', () => {
+        if (nw.state === 'installed' && navigator.serviceWorker.controller) promptUpdate(nw);
+      });
+    });
+  }).catch(() => {});
+}
 </script>
-<script src="card-kb.js"></script><script src="module-cards.js"></script>
+<script src="merchant-routes.js"></script><script src="card-kb.js"></script><script src="module-cards.js"></script>
 </body>
 </html>

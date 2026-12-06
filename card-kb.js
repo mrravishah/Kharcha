@@ -56,6 +56,12 @@
      "title": "HDFC combined MITC (all cards), Version 4.2",
      "url": "https://www.hdfc.bank.in/content/dam/hdfcbankpws/in/en/personal-banking/discover-products/cards/credit-cards/diners-club-black-metal-edition-credit-card/part-i-key-fact-statement-cum-most-important-terms-and-conditions-for-credit-cards.pdf",
      "docDate": "April 2026, page header updated 2026-05-27"
+    },
+    {
+     "id": "s7",
+     "title": "BizBlack revised terms effective 21 Dec 2026",
+     "url": "https://www.hdfc.bank.in/content/dam/hdfcbankpws/in/en/personal-banking/discover-products/cards/business-credit-cards/biz-black/pdfs/biz-black-t-and-c.pdf",
+     "docDate": "2026-11"
     }
    ],
    "earnType": "points",
@@ -174,10 +180,9 @@
     },
     {
      "field": "cycleCeiling",
-     "value": "No overall per-cycle points ceiling found in the BizBlack documents. Only the 7,500 accelerated cap was found.",
-     "confidence": "medium",
-     "source": "s1, s2, s5",
-     "needsHuman": true
+     "value": "1,50,000 points per statement cycle (HDFC BizBlack revised terms: the maximum reward points that can be accrued in a single statement cycle)",
+     "confidence": "high",
+     "source": "s7"
     },
     {
      "field": "insuranceCap",
@@ -253,6 +258,12 @@
      "title": "HDFC combined MITC (all cards), Version 4.2",
      "url": "https://www.hdfc.bank.in/content/dam/hdfcbankpws/in/en/personal-banking/discover-products/cards/credit-cards/diners-club-black-metal-edition-credit-card/part-i-key-fact-statement-cum-most-important-terms-and-conditions-for-credit-cards.pdf",
      "docDate": "April 2026, page header updated 2026-05-27"
+    },
+    {
+     "id": "s7",
+     "title": "HDFC SmartBuy accelerated earn rules",
+     "url": "https://offers.smartbuy.hdfc.bank.in/v2/accelerated-earn-rules",
+     "docDate": "2026-12"
     }
    ],
    "earnType": "points",
@@ -271,19 +282,22 @@
     },
     {
      "field": "smartBuyCap",
-     "value": "SmartBuy accelerated points capped at 1,50,000 per calendar month",
-     "confidence": "medium",
-     "source": "s2"
+     "value": "SmartBuy accelerated points capped at 15,000 per calendar month (Diners Black Metal and BizBlack Metal: 10,000). Brand vouchers: 3,000 accelerated points per month from 1 Jul 2026.",
+     "confidence": "high",
+     "source": "s7"
     },
     {
      "field": "noPoints",
      "value": [
       "fuel",
       "EasyEMI",
-      "wallet loads"
+      "wallet loads",
+      "rent",
+      "government transactions"
      ],
      "confidence": "high",
-     "source": "s2"
+     "source": "s2",
+     "note": "Rent and government transactions: quoted from the Infinia rewards terms by the second review (clause 12a); not re-read by Kharcha."
     },
     {
      "field": "insuranceCap",
@@ -725,6 +739,31 @@
   function pts(t) { var m = /([\d,]+)\s*(?:bonus\s+|accelerated\s+)?points/i.exec(t || ''); return m ? num(m[1]) : null; }
   function pct(t, re) { var m = re.exec(t || ''); return m ? num(m[1]) : null; }
 
+  /* How a point can be redeemed, and what it is worth. PROPOSED values from the second AI review, NOT yet
+     checked against the issuer pages by Kharcha. Every route is shown as unverified until Ravi approves a route.
+     rs = rupees per point. from/till (YYYY-MM-DD) limit a route to a date range. */
+  var NV = 'Per the second review, not checked by Kharcha';
+  var HDFC_ROUTES = [
+    { id: 'travel', label: 'SmartBuy flights and hotels', rs: 1.0, note: 'SmartBuy rules page: 1 RP = Rs 1, up to 70% of booking, monthly caps apply. Checked.' },
+    { id: 'voucher', label: 'Catalogue and vouchers', rs: 0.5, note: NV },
+    { id: 'cash', label: 'Statement cash credit', rs: 0.3, note: NV }
+  ];
+  var INFINIA_ROUTES = [
+    { id: 'travel', label: 'SmartBuy flights and hotels', rs: 1.0, note: 'SmartBuy rules page: 1 RP = Rs 1, up to 70% of booking. Checked.' },
+    { id: 'applet', label: 'Apple and Tanishq on SmartBuy', rs: 1.0, note: 'Rs 1 per point; quarterly limits apply. Quoted by the second review from the Infinia SmartBuy page, but Kharcha could not find it on that page. Confirm before approving.' },
+    { id: 'voucher', label: 'Catalogue and vouchers (up to)', rs: 0.5, note: NV },
+    { id: 'cash', label: 'Statement cash credit', rs: 0.3, note: 'HDFC rewards redemption form: 1 point = Re 0.30 for Diners Black / Infinia Metal. Checked.' }
+  ];
+  var ROUTES = {
+    'hdfc-bizblack-metal': HDFC_ROUTES, 'hdfc-infinia-metal': INFINIA_ROUTES, 'hdfc-diners-black-metal': HDFC_ROUTES,
+    'axis-magnus-burgundy': [
+      { id: 'miles26', label: 'Partner miles (until 31 Dec 2026)', rs: 0.8, till: '2026-12-31', note: 'Assumes Rs 1 per mile, editable. ' + NV },
+      { id: 'miles27b', label: 'Group B miles (from 1 Jan 2027)', rs: 0.6, from: '2027-01-01', note: 'Assumes Rs 1 per mile. ' + NV },
+      { id: 'miles27a', label: 'Group A miles (from 1 Jan 2027)', rs: 0.4, from: '2027-01-01', note: 'Assumes Rs 1 per mile. ' + NV },
+      { id: 'catalogue', label: 'Catalogue / pay with points', rs: 0.2, note: NV }
+    ]
+  };
+
   var CONF = { high: 3, medium: 2, low: 1 };
   function lowest(fs) { var c = 'high'; fs.forEach(function (f) { if (f && CONF[f.confidence] < CONF[c]) c = f.confidence; }); return c; }
 
@@ -769,18 +808,22 @@
       out.assumptions.push('Excluded categories fuel, rent and education come from the base-exclusion list. Wallet loads and EMI are not Kharcha categories, so they are ignored.');
       var th = money(txt(F(raw, 'bonusThreshold'))), capB = pts(txt(F(raw, 'bonusCap'))), baseB = card.baseRate;
       addRule({ cats: ['tax', 'utilities'], rate: baseB * 5, name: '5X on bills, tax and GST', minCycle: th, cap: { kind: 'bonus', amount: capB, period: 'cycle' } }, ['bonusRule', 'bonusThreshold', 'bonusCap'], '5X on tax and bills');
-      out.assumptions.push('The 5X rule is applied only to spend ABOVE the Rs 50,000 threshold in a cycle (the cautious reading). The bank text is unclear on this.');
+      out.assumptions.push('The Rs 50,000 threshold is an unlock gate: once reached in a billing cycle, 5X applies to all eligible 5X spend in that cycle (HDFC revised terms, worked example). Income Tax and GST payments do not count towards the gate, for cycles starting 21 Dec 2026 or later.');
+      out.assumptions.push('From 21 Dec 2026 the core rate on Income Tax and GST drops to 4 points per Rs 200 (HDFC revised terms, by payment date); 5X on tax is then 20 points per Rs 200 (10.0%), with the 7,500 bonus cap reached at Rs 93,750. The Rs 50,000 gate follows the billing cycle start (cycles from 21 Dec 2026).');
       out.assumptions.push('Kharcha categories "Utilities & bills" and "Tax & government" are used as a stand-in for SmartPay/PayZapp bills and tax payments. Only some bills may qualify.');
-      card.cycleCapPoints = null; out.missing.push('Total points ceiling per statement cycle (not found in the sources).');
+      card.cycleCapPoints = pts(txt(F(raw, 'cycleCeiling')));
       catCap('groceryCap', ['groceries']);
-      card.pointValue = money(txt(F(raw, 'pointValue'))); out.assumptions.push('Point value Rs ' + card.pointValue + ' is the "up to" figure; real value depends on how you redeem.');
+      var pvT = txt(F(raw, 'pointValue'));
+      if (/not stated|not in the sources/i.test(pvT)) { card.pointValue = null; out.missing.push('Point value is not stated by the bank. Pick how you redeem on the card (the app shows a range until you do).'); }
+      else { card.pointValue = money(pvT); out.assumptions.push('Point value Rs ' + card.pointValue + ' is the "up to" figure; real value depends on how you redeem.'); }
       feeFrom('annualFee', 'feeWaiver');
       future('welcomeCondition', 'First-year fee waiver (Rs 1.5 lakh in 90 days) is not tracked.');
       out.notModelled.push('5X on MMT MyBiz travel and SmartBuy BizDeals is portal-only and not modelled.');
       out.aliases = ['bizblack', 'biz black', 'hdfc bizblack'];
     } else if (raw.id === 'hdfc-infinia-metal') {
       baseFrom('baseRate');
-      card.excludedCats = ['fuel'];
+      card.excludedCats = ['fuel', 'rent', 'tax'];
+      out.assumptions.push('Rent and government/tax payments earn nothing on Infinia, as on Diners (Infinia rewards terms clause 12a, quoted by the second review).');
       card.cycleCapPoints = pts(txt(F(raw, 'cycleCeiling')));
       catCap('insuranceCap', ['insurance']); catCap('utilityCap', ['utilities']); catCap('groceryCap', ['groceries']);
       feeFrom('annualFee');
@@ -790,24 +833,27 @@
       out.aliases = ['infinia', 'hdfc infinia'];
     } else if (raw.id === 'hdfc-diners-black-metal') {
       baseFrom('baseRate');
-      card.excludedCats = ['fuel'];
+      card.excludedCats = ['fuel', 'rent', 'tax'];
       card.cycleCapPoints = pts(txt(F(raw, 'cycleCeiling')));
       catCap('utilityTelecomGroceryCap', ['utilities', 'groceries']);
       var q = F(raw, 'quarterlyMilestone');
       if (q) { card.milestones.push({ id: 'ms_q', name: 'Quarterly spend bonus', target: money(txt(q)), period: 'quarter', points: pts(txt(q)) }); out.rules.push(Object.assign(prov(['quarterlyMilestone']), { ruleId: 'ms_q', label: 'Quarterly milestone' })); }
       feeFrom('annualFee');
       out.notModelled.push('Weekend dining 2X (daily cap) and SmartBuy 10X are not modelled.');
-      out.missing.push('Insurance cap: the sources conflict (per month vs per day), so no insurance cap is applied.');
+      catCap('insuranceCap', ['insurance']);
       out.missing.push('Point value is not in the sources.');
       out.aliases = ['diners', 'diners black', 'diners club black', 'hdfc diners'];
     } else if (raw.id === 'axis-magnus-burgundy') {
+      card.excludedCats = ['utilities', 'insurance', 'fuel', 'tax'];
+      out.assumptions.push('No rewards on utilities, insurance, fuel and government/tax payments (Axis T&C). Rent earns up to Rs 50,000 a month, which is not modelled.');
       var ce = txt(F(raw, 'currentEarn')), e27 = txt(F(raw, 'earnFrom2027-01-01'));
       card.baseRate = perRs(ce);
       var m2 = /;\s*(\d+)\s+per\s+Rs\s*(\d+)/.exec(ce), accel = m2 ? num(m2[1]) / num(m2[2]) * 100 : null, thr = money(ce.slice(ce.search(/up to/i)));
       var m3 = /to\s+(\d+)\s+per\s+Rs\s*(\d+)/i.exec(e27), accel27 = m3 ? num(m3[1]) / num(m3[2]) * 100 : null;
       var after = today >= '2027-01-01' && accel27 != null;
       var rate = after ? accel27 : accel, cap = null;
-      if (after) { var cm = /capped at ([\d,]+)/i.exec(e27), lim = cm ? num(cm[1]) : null; if (lim) cap = { kind: 'bonus', amount: Math.round(lim * (rate - card.baseRate) / rate), period: 'month' }; }
+      // Axis worked example: 40,000 is the accelerated cap alone, not base plus accelerated
+      if (after) { var cm = /capped at ([\d,]+)/i.exec(e27), lim = cm ? num(cm[1]) : null; if (lim) cap = { kind: 'bonus', amount: lim, period: 'month' }; }
       if (rate != null && thr != null) addRule({ cats: ['*'], rate: rate, name: (after ? 'Accelerated (from 1 Jan 2027)' : 'Accelerated above Rs 1.5 lakh'), minCycle: thr, cap: cap }, after ? ['currentEarn', 'earnFrom2027-01-01'] : ['currentEarn'], 'Accelerated earn above the monthly threshold');
       out.assumptions.push('The Rs 1.5 lakh threshold is a calendar-month limit on the bank page; here it is applied to your statement cycle, which is only close if your cycle matches the month.');
       out.assumptions.push(after ? 'Using the 1 Jan 2027 rates (24 per Rs 200 above the threshold).' : 'Using today\'s rates. They change on 1 Jan 2027 (24 per Rs 200 above the threshold).');
@@ -819,6 +865,7 @@
       out.notModelled.push('Travel EDGE 60 per Rs 200 and partner transfers are portal-only and not modelled.');
       out.aliases = ['magnus', 'axis magnus', 'burgundy'];
     } else if (raw.id === 'icici-amazon-pay') {
+      card.excludedCats = ['tax', 'rent', 'fuel'];
       var rt = txt(F(raw, 'rates'));
       card.baseRate = pct(rt, /(\d+(?:\.\d+)?)%\s+on other payments/i);
       var pr = pct(rt, /(\d+(?:\.\d+)?)%\s+on Amazon\.in for Prime/i), np = pct(rt, /(\d+(?:\.\d+)?)%\s+for non-Prime/i), pa = pct(rt, /(\d+(?:\.\d+)?)%\s+at\s+100\+/i);
@@ -827,12 +874,16 @@
       if (pa != null) addRule({ cats: ['*'], rate: pa, name: 'Amazon Pay partner merchants', req: { merchant: 'partner' } }, ['rates'], 'Amazon Pay partners');
       out.rules.push(Object.assign(prov(['rates']), { ruleId: 'base', label: 'Other payments' }));
       feeFrom('fees');
-      out.missing.push('Which categories are excluded from the 1% base rate (rent, wallets, EMI) is unknown. Assuming none are excluded.');
+      out.missing.push('ICICI FAQ (medium confidence): no rewards on tax, rent, fuel, gold or Amazon EMI. Insurance and education are not mentioned, so they are assumed to earn.');
       out.notModelled.push('2% on digital products and gift cards on Amazon is not modelled.');
       out.aliases = ['amazon pay', 'amazon', 'amazon pay icici', 'icici amazon'];
     }
     // earn type and point value defaults are the module's job (shown as assumptions); keep the raw value here
     card.earnType = raw.earnType;
+    card.redemptionRoutes = ROUTES[raw.id] || [];
+    var hs = JSON.stringify([card.rules, card.baseRate, card.redemptionRoutes, card.excludedCats]), h = 5381;
+    for (var hi = 0; hi < hs.length; hi++) h = ((h * 33) ^ hs.charCodeAt(hi)) >>> 0;
+    card.kbHash = h.toString(36);
     if (raw.earnType === 'cashback') card.pointValue = 1;
     raw.openQuestions && raw.openQuestions.forEach(function () { });
     out.card = card;
