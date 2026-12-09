@@ -1,8 +1,9 @@
-/* module-cards.js - Kharcha "Cards" module (v1.2 draft). Plain script, no libraries, works offline, ASCII only.
+/* module-cards.js - Kharcha "Cards" module (v1.3 Phase 2 Step 2). Plain script, no libraries, works offline, ASCII only.
    Needs window.Kharcha (core) and window.CARD_KB (card-kb.js, loaded first). Optional: window.MERCHANT_ROUTES.
    Core contract: see docs/MODULE-API.md (getModuleData / setModuleData / rerender / patchForm / registerAddHint).
-   Supports multiple copies of the same card model (e.g. two separate HDFC BizBlack cards), fee-aware net yield,
-   accrued points liquidity alerts, multi-card split-spend advice, and Dec 21, 2026 BizBlack non-tax unlock. */
+   Supports multiple copies of the same card model, negative refund spend tracking (clamped >= 0),
+   membership-year fee-waiver targets with 90%/Chase guard, per-user certified myTerms (180-day re-certification),
+   fee-aware net yield, accrued points liquidity alerts, multi-card split-spend advice, and Cycle Points Check. */
 (function () {
   'use strict';
 
@@ -17,6 +18,14 @@
   };
   var DEFAULT_FEES = { tax: 0.85, rent: 1.18 };
   var MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  var MY_TERM_FIELDS = [
+    { id: 'annualFee', label: 'Annual fee (Rs)', unit: 'Rs' },
+    { id: 'waiverSpend', label: 'Fee waiver spend (Rs)', unit: 'Rs' },
+    { id: 'baseRate', label: 'Base rate (pts per Rs 100)', unit: 'pts/100' },
+    { id: 'cycleCapPoints', label: 'Cycle points cap', unit: 'pts' },
+    { id: 'bonusCap', label: 'Accelerated bonus cap', unit: 'pts' },
+    { id: 'redeemCap', label: 'Monthly redeem cap', unit: 'pts' }
+  ];
 
   var g = function (U, k) { return U[k] || 0; };
   var num = function (v) { var n = Number(v); return isFinite(n) ? n : 0; };
@@ -86,6 +95,7 @@
     return hi > 0 ? { lo: lo, hi: hi } : null;
   }
   function daysApart(a, b) { return Math.round((parseIso(b) - parseIso(a)) / 86400000); }
+
   /* Point value status of one held card: fixed (cashback), custom (typed by the person), approved,
      pending (never approved), stale (rules or routes changed, route expired, or approval older than 180 days). */
   function pvStatus(ad, cfg, today) {
@@ -101,6 +111,161 @@
     return { state: 'approved', value: a.value, routeId: a.routeId, at: a.approvedAt };
   }
 
+  /* ======================= Per-User Certified Card Terms (myTerms) ======================= */
+  var K = null, mem = null;
+  var todayIso = function () { return window.__cardsToday || iso(new Date()); };
+  function currentUser() {
+    var me = K && K.state && K.state.me ? String(K.state.me).trim() : '';
+    return me || 'Default';
+  }
+  function termFieldMeta(id) {
+    for (var i = 0; i < MY_TERM_FIELDS.length; i++) if (MY_TERM_FIELDS[i].id === id) return MY_TERM_FIELDS[i];
+    return null;
+  }
+  function rawTermsForUser(cfg, user) {
+    cfg = cfg || {};
+    var u = user || currentUser();
+    if (cfg.myTermsByUser && typeof cfg.myTermsByUser === 'object') {
+      return (cfg.myTermsByUser[u] && typeof cfg.myTermsByUser[u] === 'object') ? cfg.myTermsByUser[u] : {};
+    }
+    if (cfg.myTerms && typeof cfg.myTerms === 'object') return cfg.myTerms;
+    return {};
+  }
+  /* Evaluates per-user certified overrides: active if 0 <= age <= 180 days, else expired (auto-fallback to KB). */
+  function termsStatus(cfg, today, user) {
+    var u = user || currentUser(), tDay = today || todayIso();
+    var map = rawTermsForUser(cfg, u);
+    var active = [], expired = [], activeMap = {};
+    MY_TERM_FIELDS.forEach(function (f) {
+      var item = map[f.id];
+      if (!item || typeof item !== 'object' || item.value == null || item.value === '') return;
+      var val = num(item.value);
+      var cert = String(item.certifiedAt || '');
+      var validDate = /^\d{4}-\d\d-\d\d$/.test(cert);
+      var age = validDate ? daysApart(cert, tDay) : Infinity;
+      var rec = {
+        field: f.id,
+        label: f.label,
+        unit: f.unit,
+        value: val,
+        condition: String(item.condition || '').trim(),
+        ref: String(item.ref || '').trim(),
+        certifiedAt: cert,
+        expiresAt: validDate ? addDays(cert, 180) : ''
+      };
+      if (age >= 0 && age <= 180) {
+        active.push(rec);
+        activeMap[f.id] = rec;
+      } else {
+        expired.push(rec);
+      }
+    });
+    return { user: u, active: active, expired: expired, activeMap: activeMap };
+  }
+
+  /* ======================= Fee-Waiver Targets (Membership Year) ======================= */
+  function proposedTargetFor(ad, card, today) {
+    var id = (ad && ad.id) || (card && (card.kbId || card.id)) || '';
+    var tDay = today || todayIso();
+    var hasMyFee = !!(card && card.myTermsMap && card.myTermsMap.annualFee);
+    var hasMyWaiver = !!(card && card.myTermsMap && card.myTermsMap.waiverSpend);
+    var fee = card ? num(card.annualFee) : num(ad && ad.card && ad.card.annualFee);
+    var spend = card ? num(card.waiverSpend) : num(ad && ad.card && ad.card.waiverSpend);
+
+    if (fee <= 0) return null;
+    if (id === 'axis-magnus-burgundy' && !hasMyWaiver) {
+      if (tDay >= '2027-07-01') return null;
+      return {
+        amount: spend > 0 ? spend : 3000000,
+        feeSaved: fee > 0 ? fee : 30000,
+        period: 'year',
+        label: 'Annual fee waiver',
+        unconfirmed: true,
+        status: 'proposed',
+        note: 'Pre-Jul 2027 spend waiver is unconfirmed. From 1 Jul 2027 fee is Rs 40,000 waived on Rs 75L Axis TRV.'
+      };
+    }
+    if (spend > 0) {
+      return {
+        amount: spend,
+        feeSaved: fee,
+        period: 'year',
+        label: 'Annual fee waiver',
+        unconfirmed: false,
+        status: 'proposed',
+        note: hasMyFee || hasMyWaiver ? 'Using your certified card terms.' : ''
+      };
+    }
+    return null;
+  }
+
+  function effectiveTarget(ad, cfg, card, today) {
+    var prop = proposedTargetFor(ad, card, today);
+    var t = cfg && cfg.target && typeof cfg.target === 'object' ? cfg.target : null;
+    if (!prop && !t) return null;
+    var hasMyWaiver = !!(card && card.myTermsMap && card.myTermsMap.waiverSpend);
+    var hasMyFee = !!(card && card.myTermsMap && card.myTermsMap.annualFee);
+    var baseAmt = hasMyWaiver ? num(card.waiverSpend) : ((t && t.amount != null && t.amount !== '') ? num(t.amount) : (prop ? prop.amount : 0));
+    var baseFee = hasMyFee ? num(card.annualFee) : ((t && t.feeSaved != null && t.feeSaved !== '') ? num(t.feeSaved) : (prop ? prop.feeSaved : 0));
+    if (!(baseAmt > 0 && baseFee > 0)) return null;
+    return {
+      enabled: !!(t && t.enabled),
+      chase: !!(t && t.chase),
+      status: (t && t.status) || (prop ? prop.status : 'custom'),
+      period: 'year',
+      amount: baseAmt,
+      feeSaved: baseFee,
+      label: (t && t.label) || (prop ? prop.label : 'Annual fee waiver'),
+      unconfirmed: hasMyWaiver ? false : !!(t && t.unconfirmed != null ? t.unconfirmed : (prop && prop.unconfirmed)),
+      note: (prop && prop.note) || ''
+    };
+  }
+
+  /* Computes membership-year fee-waiver progress, required monthly pace, forecast (>=14d), and 90%/Chase guard. */
+  function waiverProgress(card, U, target, date) {
+    if (!target || !(num(target.amount) > 0) || !(num(target.feeSaved) > 0)) return null;
+    var refDate = date || todayIso();
+    var ys = periodKey(card, 'year', refDate), parts = ys.split('-m');
+    var y0 = num(parts[0]), rm = num(parts[1]) || 1;
+    var yearStart = y0 + '-' + pad(rm) + '-01';
+    var yearEnd = addDays((y0 + 1) + '-' + pad(rm) + '-01', -1);
+    var dTotal = Math.max(1, daysApart(yearStart, yearEnd) + 1);
+    var dElapsed = Math.max(1, Math.min(dTotal, daysApart(yearStart, refDate) + 1));
+    var dLeft = Math.max(0, daysApart(refDate, yearEnd));
+
+    var spent = g(U, 'sp|year|' + ys);
+    var T = num(target.amount), F = num(target.feeSaved);
+    var rem = Math.max(0, T - spent);
+    var monthsLeft = Math.max(1 / 30, dLeft / 30.44);
+    var reqMonthly = rem > 0 ? rem / monthsLeft : 0;
+    var elapsedFrac = dElapsed / dTotal;
+    var spentFrac = T > 0 ? spent / T : 1;
+    var behindPace = rem > 0 && spentFrac < (elapsedFrac - 0.05);
+    var proj = dElapsed >= 14 ? (spent * dTotal / dElapsed) : null;
+    var onTrack90 = proj != null && T > 0 && proj >= 0.90 * T;
+    var qualifiesForScore = !!(target.enabled && rem > 0 && F > 0 && (target.chase || onTrack90));
+
+    return {
+      yearStart: yearStart,
+      yearEnd: yearEnd,
+      dTotal: dTotal,
+      dElapsed: dElapsed,
+      dLeft: dLeft,
+      spent: spent,
+      target: T,
+      feeSaved: F,
+      rem: rem,
+      reqMonthly: reqMonthly,
+      behindPace: behindPace,
+      proj: proj,
+      onTrack90: onTrack90,
+      chase: !!target.chase,
+      enabled: !!target.enabled,
+      unconfirmed: !!target.unconfirmed,
+      qualifiesForScore: qualifiesForScore
+    };
+  }
+
   /* ======================= CardsCore Engine ======================= */
   function ruleModeOf(card, r) {
     if (r.mode) return r.mode;
@@ -114,12 +279,13 @@
     return def && def.nonTaxUnlockFrom ? def.nonTaxUnlockFrom : '';
   }
 
-  /* evaluate one payment against a card's state U.
+  /* evaluate one payment (or negative refund) against a card's state U.
      opts = { feePct, discPct, discCap } (optional). */
   function evaluate(card, U, date, amount, cat, opts) {
     opts = opts || {};
     var pv = card.pointValue, base = card.baseRate, baseOrig = card.baseRate;
-    var ov = datedRate(card, cat, date);
+    var hasCustomBase = !!(card.myTermsMap && card.myTermsMap.baseRate);
+    var ov = hasCustomBase ? null : datedRate(card, cat, date);
     if (ov) base = ov.base;
     var pvLo = null, pvHi = null;
     if (card.pvPending && card.routes && card.routes.length) {
@@ -129,18 +295,34 @@
     var feePct = Math.max(0, num(opts.feePct));
     var discPct = Math.max(0, num(opts.discPct));
     var discCap = num(opts.discCap);
-    var feeAmt = amount * feePct / 100;
-    var discAmt = discPct > 0 ? Math.min(amount * discPct / 100, discCap > 0 ? discCap : Infinity) : 0;
+    var feeAmt = amount > 0 ? (amount * feePct / 100) : 0;
+    var discAmt = (amount > 0 && discPct > 0) ? Math.min(amount * discPct / 100, discCap > 0 ? discCap : Infinity) : 0;
 
     var out = {
-      cardId: card.id, kbId: card.kbId || card.id, amount: amount,
+      cardId: card.id, kbId: card.kbId || card.id, amount: amount, isRefund: amount < 0,
       points: 0, basePts: 0, bonusPts: 0, value: 0, baseVal: 0, bonusVal: 0, msVal: 0,
+      waiverVal: 0, waiverInfo: null,
       feePct: feePct, feeAmt: feeAmt, discAmt: discAmt, grossVal: discAmt, net: discAmt - feeAmt,
+      rankScore: discAmt - feeAmt,
       yieldPct: amount > 0 ? (discAmt - feeAmt) / amount * 100 : 0,
       excluded: false, capHit: false, used: [], ms: [], notes: [], unlock: null,
       ccKey: null, ccPts: 0, runwayMonths: 0, liquidityWarn: false
     };
     if ((card.excludedCats || []).indexOf(cat) >= 0) { out.excluded = true; return out; }
+
+    // Negative refund: never awards bonus or milestones; reverses base points only
+    if (amount < 0) {
+      var absAmt = Math.abs(amount);
+      var revPts = base * absAmt / 100;
+      out.basePts = -revPts;
+      out.points = -revPts;
+      out.baseVal = -revPts * pv;
+      out.value = out.baseVal;
+      out.grossVal = out.value;
+      out.net = out.value;
+      out.rankScore = out.net;
+      return out;
+    }
 
     var ck = periodKey(card, 'cycle', date);
     var cs = g(U, 'cs|' + ck), csNonTax = g(U, 'csNonTax|' + ck);
@@ -250,6 +432,21 @@
       out.netLow = out.valueLow - feeAmt;
     }
 
+    // Fee-waiver target ranking benefit (separate from reward value, guarded by >=90% forecast or Chase waiver)
+    if (card.target && card.target.enabled) {
+      var wp = waiverProgress(card, U, card.target, date);
+      if (wp && wp.rem > 0 && wp.feeSaved > 0) {
+        var pot = (Math.min(amount, wp.rem) / wp.target) * wp.feeSaved;
+        out.waiverVal = wp.qualifiesForScore ? pot : 0;
+        out.waiverInfo = {
+          rem: wp.rem, yearEnd: wp.yearEnd, proj: wp.proj, behindPace: wp.behindPace,
+          onTrack90: wp.onTrack90, chase: wp.chase, scored: wp.qualifiesForScore,
+          potentialVal: pot, feeSaved: wp.feeSaved, target: wp.target, unconfirmed: wp.unconfirmed
+        };
+      }
+    }
+    out.rankScore = out.net + out.waiverVal;
+
     if (card.earnType !== 'cashback' && num(card.redeemCap) > 0) {
       var projPool = num(card.accruedPts) + out.points;
       out.runwayMonths = projPool / card.redeemCap;
@@ -260,16 +457,44 @@
 
   function applySpend(card, U, date, amount, cat, res) {
     var ck = periodKey(card, 'cycle', date);
+    if (amount < 0) {
+      var absAmt = Math.abs(amount);
+      U['all|' + ck] = Math.max(0, g(U, 'all|' + ck) - absAmt);
+      if (res && res.excluded) return;
+      U['hadRefund|' + ck] = 1;
+      var revPts = Math.abs((res && res.points) || 0);
+      U['pts|' + ck] = Math.max(0, g(U, 'pts|' + ck) - revPts);
+      U['cs|' + ck] = Math.max(0, g(U, 'cs|' + ck) - absAmt);
+      if (cat !== 'tax') U['csNonTax|' + ck] = Math.max(0, g(U, 'csNonTax|' + ck) - absAmt);
+      ['cycle', 'month', 'quarter', 'year'].forEach(function (p) {
+        var k = 'sp|' + p + '|' + periodKey(card, p, date);
+        U[k] = Math.max(0, g(U, k) - absAmt);
+      });
+      (card.catCaps || []).forEach(function (cc) {
+        if (cc.cats.indexOf(cat) < 0) return;
+        var cck = 'cc|' + cc.field + '|' + cc.period + '|' + periodKey(card, cc.period, date);
+        if (U[cck] != null) U[cck] = Math.max(0, g(U, cck) - revPts);
+      });
+      (card.rules || []).forEach(function (r) {
+        if (!r.cap || r.cap.kind !== 'spend') return;
+        if (r.cats.indexOf('*') < 0 && r.cats.indexOf(cat) < 0) return;
+        var rk = 'cap|' + r.id + '|' + r.cap.period + '|' + periodKey(card, r.cap.period, date);
+        if (U[rk] != null) U[rk] = Math.max(0, g(U, rk) - absAmt);
+      });
+      return;
+    }
     U['all|' + ck] = g(U, 'all|' + ck) + amount;
     U['pts|' + ck] = g(U, 'pts|' + ck) + res.points;
     if (res.excluded) return;
     U['cs|' + ck] = g(U, 'cs|' + ck) + amount;
     if (cat !== 'tax') U['csNonTax|' + ck] = g(U, 'csNonTax|' + ck) + amount;
+    if (res.bonusPts > 0) U['hasBonus|' + ck] = 1;
     ['cycle', 'month', 'quarter', 'year'].forEach(function (p) {
       var k = 'sp|' + p + '|' + periodKey(card, p, date);
       U[k] = g(U, k) + amount;
     });
     res.used.forEach(function (u) {
+      if (u.rule && u.rule.id) U['usedRule|' + ck + '|' + u.rule.id] = 1;
       if (u.capKey) U[u.capKey] = g(U, u.capKey) + (u.kind === 'spend' ? u.take : u.pts);
     });
     if (res.ccKey) U[res.ccKey] = g(U, res.ccKey) + res.points;
@@ -284,6 +509,17 @@
     if (cb) L.push('Earns about ' + inrs(res.value) + ' cashback' + (res.feeAmt > 0 ? ', net ' + inrs(res.net) + ' after ' + inrs(res.feeAmt) + ' fee' : '') + ' (' + nf(res.yieldPct, 2) + '%).');
     else L.push('Earns ' + nf(res.points) + ' points, worth about ' + inrs(res.value) + (res.feeAmt > 0 ? ', net ' + inrs(res.net) + ' after ' + inrs(res.feeAmt) + ' fee' : '') + ' (' + nf(res.yieldPct, 2) + '%).');
     if (res.pvPending) L.push('UNAPPROVED point value: ranked at the high end (Rs ' + nf(res.pvHi, 2) + ' per point). Worth about ' + inrs(res.netLow) + ' to ' + inrs(res.net) + ' net depending on how you redeem. Pick your redemption route on the card to approve it.');
+    if (res.waiverInfo) {
+      var w = res.waiverInfo;
+      if (res.waiverVal > 0) {
+        L.push('Fee-waiver benefit (separate from rewards): about ' + inrs(res.waiverVal) + ' pro rata towards saving ' + inrs(w.feeSaved) + ' fee (needs ' + inrs(w.rem) + ' more by ' + w.yearEnd + (w.chase ? ', Chase waiver ON' : ', on track at current pace') + ').');
+      } else {
+        L.push('Fee waiver: needs ' + inrs(w.rem) + ' more by ' + w.yearEnd + (w.proj != null ? '; estimate at current pace ' + inrs(w.proj) + ' (<90% of target), so not boosting rank' : '; too early in card year to forecast, so not boosting rank') + ' - turn on "Chase waiver" to prioritize.');
+      }
+    }
+    if (card.myTermsActive && card.myTermsActive.length) {
+      L.push('Using your certified terms (' + card.myTermsActive.map(function (t) { return t.label; }).join(', ') + ').');
+    }
     if (res.rateNote) L.push(res.rateNote);
     if (res.discAmt > 0) L.push('Includes ' + inrs(res.discAmt) + ' upfront discount.');
     res.used.forEach(function (u) { L.push('"' + u.rule.name + '" adds ' + nf(u.pts) + ' bonus points on ' + inrs(u.take) + '.'); });
@@ -308,34 +544,57 @@
     return def && def.redeemCap ? def.redeemCap : 0;
   }
 
-  /* Turn an adapted KB card + instance config into an engine card. */
+  /* Turn an adapted KB card + instance config into an engine card (applying active per-user myTerms). */
   function toEngine(ad, cfg, ctx, instId) {
     var c = ad.card;
     cfg = cfg || {}; ctx = ctx || {};
-    var ps = pvStatus(ad, cfg, todayIso()), routes = c.redemptionRoutes || [];
+    var refToday = ctx.today || todayIso();
+    var ps = pvStatus(ad, cfg, refToday), routes = c.redemptionRoutes || [];
     var pvPending = ps.state === 'pending' || ps.state === 'stale';
-    var rgNow = pvPending ? pvRange(routes, todayIso()) : null;
+    var rgNow = pvPending ? pvRange(routes, refToday) : null;
     var pv = (ps.state === 'custom' || ps.state === 'approved') ? ps.value : (rgNow ? rgNow.hi : defaultPvFor(ad));
     var rcSet = cfg.redeemCap != null && cfg.redeemCap !== '';
     var redeemCap = rcSet ? num(cfg.redeemCap) : defaultRedeemCapFor(ad);
     var def = CARD_DEFAULTS[ad.id] || {};
+    var ts = termsStatus(cfg, refToday, ctx.user);
+    var tm = ts.activeMap;
+
     var e = {
       id: instId || c.id, kbId: c.id, name: cfg.label || c.name,
-      earnType: c.earnType, baseRate: c.baseRate, pointValue: pv, pvPending: pvPending, pvState: ps.state, routes: routes,
+      earnType: c.earnType,
+      baseRate: tm.baseRate ? tm.baseRate.value : c.baseRate,
+      pointValue: pv, pvPending: pvPending, pvState: ps.state, routes: routes,
       excludedCats: c.excludedCats || [], catCaps: c.catCaps || [],
-      cycleCapPoints: c.cycleCapPoints, annualFee: c.annualFee, waiverSpend: c.waiverSpend,
+      cycleCapPoints: tm.cycleCapPoints ? tm.cycleCapPoints.value : c.cycleCapPoints,
+      annualFee: tm.annualFee ? tm.annualFee.value : c.annualFee,
+      waiverSpend: tm.waiverSpend ? tm.waiverSpend.value : c.waiverSpend,
       statementDay: cfg.statementDay ? num(cfg.statementDay) : null,
       renewalMonth: cfg.renewalMonth ? num(cfg.renewalMonth) : null,
-      accruedPts: num(cfg.accruedPts), redeemCap: redeemCap,
+      accruedPts: num(cfg.accruedPts),
+      redeemCap: tm.redeemCap ? tm.redeemCap.value : redeemCap,
       smartBuyBonusCap: num(c.smartBuyBonusCap || def.sbCap),
-      voucherBonusCap: num(c.voucherBonusCap || def.voucherCap)
+      voucherBonusCap: num(c.voucherBonusCap || def.voucherCap),
+      myTermsUser: ts.user,
+      myTermsActive: ts.active,
+      myTermsExpired: ts.expired,
+      myTermsMap: tm
     };
+    var bonusCapApplied = false;
     e.rules = (c.rules || []).filter(function (r) {
       return !r.req || (r.req.merchant === ctx.merchant && (r.req.prime == null || r.req.prime === !!ctx.prime));
+    }).map(function (r) {
+      if (tm.bonusCap && !bonusCapApplied && !r.req && r.cap && r.cap.amount != null) {
+        bonusCapApplied = true;
+        var r2 = Object.assign({}, r);
+        r2.cap = Object.assign({}, r.cap, { amount: tm.bonusCap.value });
+        return r2;
+      }
+      return r;
     });
     e.milestones = (c.milestones || []).map(function (m) {
       return { id: m.id, name: m.name, target: m.target, period: m.period, value: (m.points || 0) * pv, points: m.points };
     });
+    e.target = effectiveTarget(ad, cfg, e, refToday);
     return e;
   }
 
@@ -365,13 +624,27 @@
   function progress(card, U, today) {
     var ck = periodKey(card, 'cycle', today), sd = eff(card, 'statementDay'), cs = cycleStartCard(card, today);
     var ys = periodKey(card, 'year', today), yr = ys.split('-m');
+    var reversalWarn = '';
+    if (g(U, 'hasBonus|' + ck) && g(U, 'hadRefund|' + ck)) {
+      (card.rules || []).forEach(function (r) {
+        if (reversalWarn || r.req) return;
+        var minC = num(r.minCycle);
+        if (ruleModeOf(card, r) !== 'unlock' || !(minC > 0)) return;
+        if (r.id && !g(U, 'usedRule|' + ck + '|' + r.id)) return;
+        var cut = nonTaxUnlockDateOf(card, r);
+        if (cut && ck >= cut && g(U, 'csNonTax|' + ck) < minC) {
+          reversalWarn = card.name + ' reversal alert: refunds dropped net non-tax retail spend below ' + inrs(minC) + '; accelerated points may be forfeited this cycle.';
+        }
+      });
+    }
     return {
       cycleStart: cs, cycleEnd: cycleEndFor(cs, sd >= 28 ? 0 : sd),
       cycleSpend: g(U, 'cs|' + ck), cycleNonTax: g(U, 'csNonTax|' + ck),
       cycleAll: g(U, 'all|' + ck), cyclePts: g(U, 'pts|' + ck),
       quarterSpend: g(U, 'sp|quarter|' + periodKey(card, 'quarter', today)),
       yearSpend: g(U, 'sp|year|' + ys), quarterKey: periodKey(card, 'quarter', today),
-      yearKey: ys, yearStart: yr[0] + '-' + pad(num(yr[1])) + '-01', ck: ck
+      yearKey: ys, yearStart: yr[0] + '-' + pad(num(yr[1])) + '-01', ck: ck,
+      reversalWarn: reversalWarn
     };
   }
 
@@ -381,7 +654,9 @@
       var res = evaluate(card, it.U, today, amount, cat, opts);
       return { instId: it.instId || it.ad.id, label: (it.cfg && it.cfg.label) || it.ad.name, ad: it.ad, cfg: it.cfg || {}, card: card, res: res, lines: explain(res, card) };
     });
-    rows.sort(function (a, b) { return (b.res.net - a.res.net) || (b.res.points - a.res.points); });
+    rows.sort(function (a, b) {
+      return (b.res.rankScore - a.res.rankScore) || (b.res.net - a.res.net) || (b.res.points - a.res.points);
+    });
     return rows;
   }
 
@@ -391,7 +666,6 @@
     var best = rows[0];
     if (best.res.excluded || !best.res.capHit) return null;
     var legs = [], rem = amount, usedIds = {};
-    // Greedy pass over cards with active accelerated headroom
     for (var step = 0; step < 3 && rem > 1; step++) {
       var pick = null;
       items.forEach(function (it) {
@@ -414,12 +688,10 @@
     }
     if (legs.length < 1 || rem === amount) return null;
     if (rem > 1) {
-      // Route overflow to best base-rate card (including already-used cards after their bonus cap)
       var ovBest = null;
       items.forEach(function (it) {
         var Ucopy = Object.assign({}, it.U);
         var card = toEngine(it.ad, it.cfg, ctx, it.instId);
-        // Simulate prior leg on this card if it was already used
         legs.forEach(function (lg) {
           if (lg.instId === it.instId) {
             var lr = evaluate(card, Ucopy, today, lg.amount, cat, opts);
@@ -431,17 +703,125 @@
       });
       if (ovBest) legs.push(ovBest);
     }
-    // Only recommend split if it uses >=2 distinct cards and meaningfully beats single-card best
     var distinctCards = {}; legs.forEach(function (l) { distinctCards[l.instId] = 1; });
     var splitNet = legs.reduce(function (s, l) { return s + l.net; }, 0);
     if (Object.keys(distinctCards).length < 2 || splitNet <= best.res.net + 25) return null;
     return { legs: legs, splitNet: splitNet, gain: splitNet - best.res.net };
   }
 
+  /* Verify expected cycle points against bank-credited points for one card.
+     cardCtx: { ad, cfg, prime, instId, method } (or an engine card object from toEngine()).
+     Reuses evaluate(), applySpend(), ruleModeOf(), nonTaxUnlockDateOf(), and card.rules. */
+  function checkCyclePoints(cardCtx, entries, cycleStart, cycleEnd, bankPts) {
+    if (!cardCtx) return { error: 'This payment method is not linked to a card in the Cards knowledge base.' };
+    var cfg = cardCtx.cfg || {};
+    var card = cardCtx.ad
+      ? toEngine(cardCtx.ad, cfg, { prime: cardCtx.prime != null ? !!cardCtx.prime : true }, cardCtx.instId)
+      : (cardCtx.card || cardCtx);
+    if (!card || !card.earnType) return { error: 'This payment method is not linked to a card in the Cards knowledge base.' };
+
+    var effStart = cycleStart, effEnd = cycleEnd;
+    if (!effStart || !effEnd) return { error: 'No statement date range available to check points.' };
+    var sdRaw = cfg.statementDay != null && cfg.statementDay !== '' ? num(cfg.statementDay) : (card.statementDay != null ? num(card.statementDay) : 0);
+    if (sdRaw > 0 && cycleEnd) {
+      effStart = cycleStartFor(cycleEnd, sdRaw >= 28 ? 0 : sdRaw);
+      effEnd = cycleEndFor(effStart, sdRaw >= 28 ? 0 : sdRaw);
+    }
+
+    var methodLow = cardCtx.method ? String(cardCtx.method).toLowerCase() : '';
+    var allCardEntries = (entries || []).filter(function (e) {
+      if (!e || e.deleted) return false;
+      if (methodLow && String(e.method || '').toLowerCase() !== methodLow) return false;
+      return /^\d{4}-\d\d-\d\d$/.test(String(e.date || '')) && e.date <= effEnd && num(e.amount) !== 0;
+    }).sort(function (a, b) {
+      return a.date < b.date ? -1 : a.date > b.date ? 1 : (a.created || 0) - (b.created || 0);
+    });
+
+    var preCutoff = effStart.slice(0, 4) + '-' + pad(Math.floor((Number(effStart.slice(5, 7)) - 1) / 3) * 3 + 1) + '-01';
+    var U = {}, lines = [], expectedPts = 0, reasons = {}, endMs = parseIso(effEnd).getTime();
+    var ck = periodKey(card, 'cycle', effEnd);
+    var hadBonusInCycle = false, usedRuleIds = {};
+
+    allCardEntries.forEach(function (e) {
+      if (e.date < preCutoff) return;
+      var inCycle = e.date >= effStart && e.date <= effEnd;
+      var amt = num(e.amount), cat = catId(e.category);
+      var isExcluded = (card.excludedCats || []).indexOf(cat) >= 0;
+
+      if (amt < 0) {
+        var absAmt = Math.abs(amt);
+        var revPts = isExcluded ? 0 : Math.round(card.baseRate * absAmt / 100);
+        if (!isExcluded) {
+          var eck = periodKey(card, 'cycle', e.date);
+          U['cs|' + eck] = Math.max(0, g(U, 'cs|' + eck) - absAmt);
+          if (cat !== 'tax') U['csNonTax|' + eck] = Math.max(0, g(U, 'csNonTax|' + eck) - absAmt);
+        }
+        if (inCycle) {
+          expectedPts = Math.max(0, expectedPts - revPts);
+          lines.push({ date: e.date, note: e.note || e.category, amount: amt, pts: -revPts, reason: isExcluded ? 'Refund on excluded category' : 'Refund reversal' });
+          reasons['Refund/reversal posted during cycle may reverse base or accelerated points.'] = 1;
+        }
+        return;
+      }
+
+      var res = evaluate(card, U, e.date, amt, cat, {});
+      applySpend(card, U, e.date, amt, cat, res);
+      if (!inCycle) return;
+
+      var p = Math.round(res.points);
+      expectedPts += p;
+      if (res.bonusPts > 0) hadBonusInCycle = true;
+      var noteParts = [];
+      if (res.excluded) { noteParts.push('Excluded category'); reasons['One or more entries are in an excluded category (' + e.category + ').'] = 1; }
+      if (res.capHit) { noteParts.push('Cap reached'); reasons['A monthly or cycle points cap limited rewards on one or more entries.'] = 1; }
+      if (res.unlock) { noteParts.push('Threshold unmet'); reasons['Cycle spend threshold was not yet met for accelerated points (' + inrs(res.unlock.need) + ' short).'] = 1; }
+      if (res.used && res.used.length) {
+        res.used.forEach(function (u) { if (u.rule && u.rule.id) usedRuleIds[u.rule.id] = 1; });
+        noteParts.push(res.used.map(function (u) { return u.rule.name; }).join(', '));
+      }
+      if ((endMs - parseIso(e.date).getTime()) <= 2 * 86400000) {
+        reasons['Transactions in the last 2 days of the cycle may settle in the next statement.'] = 1;
+      }
+      lines.push({ date: e.date, note: e.note || e.category, amount: amt, pts: p, reason: noteParts.join('; ') || 'Base rate' });
+    });
+
+    if (hadBonusInCycle) {
+      (card.rules || []).forEach(function (r) {
+        if (r.req) return;
+        var minC = num(r.minCycle);
+        if (ruleModeOf(card, r) !== 'unlock' || !(minC > 0)) return;
+        if (r.id && !usedRuleIds[r.id]) return;
+        var cut = nonTaxUnlockDateOf(card, r);
+        if (cut && ck >= cut && g(U, 'csNonTax|' + ck) < minC) {
+          reasons[card.name + ' reversal alert: net qualifying non-tax retail spend dropped below ' + inrs(minC) + ' after refunds; the bank may forfeit accelerated points for this cycle.'] = 1;
+        }
+      });
+    }
+
+    expectedPts = Math.round(expectedPts);
+    var gap = Math.round(num(bankPts) - expectedPts);
+    if (gap !== 0) {
+      reasons['Banks round down per Rs 150 / Rs 200 per transaction, and portal/voucher bonuses (SmartBuy/GyFTR) post separately.'] = 1;
+    }
+    return {
+      cardName: (cfg && cfg.label) || card.name || (cardCtx.ad && cardCtx.ad.name) || '',
+      earnType: card.earnType,
+      cycleStart: effStart,
+      cycleEnd: effEnd,
+      bankPts: num(bankPts),
+      expectedPts: expectedPts,
+      gap: gap,
+      lines: lines,
+      reasons: Object.keys(reasons)
+    };
+  }
+
   window.CardsCore = {
     evaluate: evaluate, applySpend: applySpend, explain: explain, toEngine: toEngine,
+    checkCyclePoints: checkCyclePoints,
+    waiverProgress: waiverProgress, proposedTargetFor: proposedTargetFor,
+    termsStatus: termsStatus, MY_TERM_FIELDS: MY_TERM_FIELDS,
     replay: function (card, rows) {
-      // Legacy signature support: replay(engineCard, rows)
       var U = {};
       rows.slice().sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : (a.created || 0) - (b.created || 0); }).forEach(function (r) {
         var cat = catId(r.category), res = evaluate(card, U, r.date, r.amount, cat, {});
@@ -455,10 +835,8 @@
   };
 
   /* ======================= Data, Multi-Instance & Memoized Replay ======================= */
-  var K = null, mem = null;
   var UI = { adv: { amount: '', cat: 'Shopping', merchant: '', feePct: '' }, advOut: null, open: {}, openSet: {}, err: '' };
   var _cache = { key: '', map: {} };
-  var todayIso = function () { return window.__cardsToday || iso(new Date()); };
 
   function load() {
     var d = null;
@@ -485,7 +863,6 @@
     var i = String(instId).indexOf('__');
     return i >= 0 ? instId.slice(0, i) : instId;
   }
-  /* Returns ordered list of held card instances: [{ instId, kbId, ad, cfg, label, copiesCount }] */
   function heldInstances(d) {
     var out = [], counts = {};
     Object.keys(d.held || {}).forEach(function (instId) {
@@ -529,14 +906,14 @@
       return (ch && m === ch) || ex.indexOf(m) >= 0;
     }).map(function (e) {
       return { date: e.date, amount: num(e.amount), category: e.category, note: e.note || '', created: e.created };
-    }).filter(function (r) { return r.amount > 0 && /^\d{4}-\d\d-\d\d$/.test(r.date); });
+    }).filter(function (r) { return r.amount !== 0 && /^\d{4}-\d\d-\d\d$/.test(r.date); });
   }
 
   function cacheSig(d) {
     var es = K ? K.liveEntries() : [], mx = 0;
     for (var i = 0; i < es.length; i++) if ((es[i].updated || 0) > mx) mx = es[i].updated || 0;
     var mu = (K && K.state && K.state.modules && K.state.modules.cards) ? (K.state.modules.cards.updated || 0) : 0;
-    return es.length + '|' + mx + '|' + mu + '|' + todayIso() + '|' + Object.keys(d.held || {}).length + '|' + (d.prime ? 1 : 0);
+    return es.length + '|' + mx + '|' + mu + '|' + todayIso() + '|' + currentUser() + '|' + Object.keys(d.held || {}).length + '|' + (d.prime ? 1 : 0);
   }
 
   function stateOf(ad, cfg, instId, copiesCount) {
@@ -546,7 +923,9 @@
     var card = toEngine(ad, cfg, { prime: d.prime }, ck);
     var rows = entriesFor(ad, cfg, copiesCount || 1);
     var U = replay(ad, cfg, rows, d.prime, ck);
-    var st = { card: card, rows: rows, U: U, prog: progress(card, U, todayIso()) };
+    var prog = progress(card, U, todayIso());
+    var waiver = card.target ? waiverProgress(card, U, card.target, todayIso()) : null;
+    var st = { card: card, rows: rows, U: U, prog: prog, waiver: waiver };
     _cache.map[ck] = st;
     return st;
   }
@@ -558,7 +937,7 @@
     if (!cfg.renewalMonth) a.push('Card renewal month not set: assuming card year starts in January.');
     var pvs = pvStatus(ad, cfg, todayIso());
     if (pvs.state === 'pending' || pvs.state === 'stale') {
-      a.push('Point value is not approved: the card is ranked at the high end of its redemption routes and shows a range. The route values are proposed and unverified.');
+      a.push('Point value is not approved: the card is ranked at the high end of its redemption routes and shows a range. The route values are proposed and unconfirmed.');
     } else if (pvs.state === 'default') {
       a.push('Point value not set: using default Rs ' + nf(defaultPvFor(ad), 2) + ' per point (' + (def.pvLabel || 'editable') + '). Edit in Card settings.');
     }
@@ -587,18 +966,19 @@
       '.kc input,.kc select{font:inherit;padding:8px;border:1px solid var(--line,#ccc);border-radius:9px;max-width:100%;min-width:0}.kc input.s{width:90px}.kc label{font-size:13px;color:#444;display:flex;flex-direction:column;gap:2px}' +
       '.kc .hold{display:flex;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid #eee}.kc .rk{border-left:4px solid var(--brand,#0f6b53);padding-left:10px;margin:10px 0}.kc .rk.neg{border-left-color:#b3261e}' +
       '.kc .warn{color:#8a4b00}.kc .err{color:#b3261e}.kc .split{background:#e4f3ee;border:1px solid #b5ddd0;border-radius:10px;padding:9px 11px;margin:8px 0;font-size:13.5px}' +
+      '.kc .subsec{border-top:1px solid #eceff3;margin-top:8px;padding-top:8px}' +
       '.kc details summary{cursor:pointer;font-weight:600;margin:6px 0;color:var(--brand,#0f6b53)}';
     document.head.appendChild(s);
   }
 
   function bar(label, have, goal, right, warnStyle) {
-    var p = goal > 0 ? Math.min(100, have / goal * 100) : 0, done = goal > 0 && have >= goal;
+    var p = goal > 0 ? Math.min(100, Math.max(0, have / goal * 100)) : 0, done = goal > 0 && have >= goal;
     var cls = warnStyle ? 'warnbar' : (done ? 'done' : '');
     return '<div><div class="small"><b>' + esc(label) + '</b></div><div class="bar" role="progressbar" aria-valuenow="' + Math.round(p) + '" aria-valuemin="0" aria-valuemax="100"><i class="' + cls + '" style="width:' + p.toFixed(1) + '%"></i></div>' +
       '<div class="small">' + esc(inrs(have)) + ' of ' + esc(inrs(goal)) + ' (' + Math.round(p) + '%)' + (right ? ' - ' + esc(right) : '') + '</div></div>';
   }
   function ptsBar(label, have, goal, right, warnStyle) {
-    var p = goal > 0 ? Math.min(100, have / goal * 100) : 0, done = goal > 0 && have >= goal;
+    var p = goal > 0 ? Math.min(100, Math.max(0, have / goal * 100)) : 0, done = goal > 0 && have >= goal;
     var cls = warnStyle ? 'warnbar' : (done ? 'done' : '');
     return '<div><div class="small"><b>' + esc(label) + '</b></div><div class="bar"><i class="' + cls + '" style="width:' + p.toFixed(1) + '%"></i></div>' +
       '<div class="small">' + esc(nf(have)) + ' of ' + esc(nf(goal)) + ' pts (' + Math.round(p) + '%)' + (right ? ' - ' + esc(right) : '') + '</div></div>';
@@ -633,15 +1013,24 @@
 
   function cardPanel(inst) {
     var ad = inst.ad, cfg = inst.cfg, id = inst.instId, copiesCount = inst.copiesCount;
-    var st = stateOf(ad, cfg, id, copiesCount), p = st.prog, c = st.card, today = todayIso();
+    var st = stateOf(ad, cfg, id, copiesCount), p = st.prog, c = st.card, wp = st.waiver, today = todayIso();
     var now = assumptionsFor(ad, cfg, st, copiesCount), ms = methodsList(), chosen = chosenMethod(ad, cfg, copiesCount);
     var isExtra = id !== ad.id;
     var badge = cfg.reviewed ? '<span class="rev">Reviewed ' + esc(cfg.reviewedAt || '') + '</span>' : '<span class="draft">DRAFT - not verified</span>';
+    var termsBadge = c.myTermsActive && c.myTermsActive.length ? ' <span class="rev" data-k="myterms">Your terms</span>' : '';
 
     var h = '<div class="box" data-card="' + esc(id) + '" data-kb="' + esc(ad.id) + '">';
-    h += '<div class="row" style="justify-content:space-between;margin:0"><div><b>' + esc(inst.label) + '</b> ' + badge + '</div>' +
+    h += '<div class="row" style="justify-content:space-between;margin:0"><div><b>' + esc(inst.label) + '</b> ' + badge + termsBadge + '</div>' +
       (isExtra ? '<button class="lnk" onclick="CardsUI.removeCopy(\'' + esc(id) + '\')">Remove copy</button>' : '<button class="lnk" onclick="CardsUI.addCopy(\'' + esc(ad.id) + '\')">+ Add 2nd copy</button>') + '</div>';
     h += '<div class="small">' + esc(ad.issuer) + ' - ' + (c.earnType === 'cashback' ? 'cashback' : 'reward points at Rs ' + nf(c.pointValue, 2) + '/pt' + (c.pvPending ? ' (unapproved, high end)' : c.pvState === 'approved' ? ' (approved)' : c.pvState === 'custom' ? ' (your value)' : '')) + ' - ' + st.rows.length + ' Kharcha entries matched' + (chosen ? ' (' + esc(chosen) + ')' : '') + '</div>';
+
+    if (c.myTermsExpired && c.myTermsExpired.length) {
+      h += '<div class="small warn" data-k="recert" style="margin-top:4px"><b>Re-certify your terms (' + esc(c.myTermsUser) + '):</b> ' +
+        c.myTermsExpired.map(function (t) { return esc(t.label); }).join(', ') + ' expired (>180 days) - using standard KB rules until re-certified in Card settings.</div>';
+    }
+    if (p.reversalWarn) {
+      h += '<div class="small warn" data-k="revwarn" style="margin-top:4px">' + esc(p.reversalWarn) + '</div>';
+    }
 
     // Clean daily progress view first
     h += '<h3>Progress (' + esc(p.cycleStart) + ' to ' + esc(p.cycleEnd) + ')</h3>';
@@ -651,8 +1040,18 @@
       '<li>This quarter (' + esc(p.quarterKey) + '): <b data-k="quarter">' + esc(inrs(p.quarterSpend)) + '</b></li>' +
       '<li>This card year (from ' + esc(p.yearStart) + '): <b data-k="year">' + esc(inrs(p.yearSpend)) + '</b></li></ul>';
 
-    if (c.waiverSpend > 0 && c.annualFee > 0) {
-      h += bar('Fee waiver (fee ' + inrs(c.annualFee) + ') - spend this card year', p.yearSpend, c.waiverSpend, p.yearSpend >= c.waiverSpend ? 'waiver target reached' : inrs(c.waiverSpend - p.yearSpend) + ' to go');
+    if (wp) {
+      h += bar('Fee waiver (fee ' + inrs(wp.feeSaved) + ') - spend this card year', wp.spent, wp.target,
+        wp.rem <= 0 ? 'waiver target reached' : inrs(wp.rem) + ' to go', wp.behindPace && wp.enabled);
+      var wParts = [];
+      if (wp.unconfirmed) wParts.push('<span class="chip low">unconfirmed</span>');
+      if (wp.rem > 0) {
+        wParts.push('Needs ' + esc(inrs(wp.reqMonthly)) + '/mo for ' + wp.dLeft + ' days left (by ' + esc(wp.yearEnd) + ')');
+        if (wp.proj != null) wParts.push('Estimate at current pace: ' + esc(inrs(wp.proj)));
+        if (wp.behindPace) wParts.push('<span class="warn"><b>Behind pace</b></span>');
+      }
+      if (wp.enabled) wParts.push(wp.chase ? '<b>Chase waiver ON</b>' : (wp.qualifiesForScore ? 'Counted in ranking (>=90% pace)' : 'In ranking: Rs 0 (<90% pace)'));
+      if (wParts.length) h += '<div class="small" data-k="waiverpace">' + wParts.join(' - ') + '</div>';
     } else if (c.annualFee > 0) {
       h += '<div class="small">Annual fee ' + esc(inrs(c.annualFee)) + '. ' + esc(ad.card.waiverNote || 'No spend-based waiver is recorded.') + '</div>';
     } else if (c.annualFee === 0) {
@@ -704,7 +1103,49 @@
         '<label>Monthly redeem cap<input class="s" type="number" min="0" step="5000" inputmode="numeric" value="' + esc(cfg.redeemCap != null ? cfg.redeemCap : '') + '" placeholder="' + esc(defaultRedeemCapFor(ad)) + '" onchange="CardsUI.set(\'' + esc(id) + '\',\'redeemCap\',this.value)"></label>';
     }
     h += '</div>';
-    h += '<div data-pv="' + esc(id) + '">' + pvPicker(inst, false) + '</div>';
+
+    // Fee-waiver target controls (membership year, opt-in)
+    if (c.target) {
+      h += '<div class="subsec" data-target="' + esc(id) + '"><div class="small"><b>Fee-waiver target (membership year)</b>' +
+        (c.target.unconfirmed ? ' <span class="chip low">unconfirmed</span>' : '') + '</div>' +
+        '<div class="row">' +
+        '<label style="flex-direction:row;align-items:center;gap:6px"><input type="checkbox" data-id="' + esc(id) + '" data-tf="enabled" ' + (c.target.enabled ? 'checked' : '') + ' onchange="CardsUI.setTargetFlag(this)"> Count fee waiver in ranking</label>' +
+        '<label style="flex-direction:row;align-items:center;gap:6px"><input type="checkbox" data-id="' + esc(id) + '" data-tf="chase" ' + (c.target.chase ? 'checked' : '') + ' onchange="CardsUI.setTargetFlag(this)"> Chase waiver (&lt;90% pace)</label>' +
+        '</div>' +
+        '<div class="row">' +
+        '<label>Waiver spend (Rs)<input class="s" type="number" min="0" step="10000" data-id="' + esc(id) + '" data-tf="amount" value="' + esc(c.target.amount) + '" placeholder="Target Rs" onchange="CardsUI.setTargetNum(this)" style="width:120px"></label>' +
+        '<label>Fee saved (Rs)<input class="s" type="number" min="0" step="500" data-id="' + esc(id) + '" data-tf="feeSaved" value="' + esc(c.target.feeSaved) + '" placeholder="Fee Rs" onchange="CardsUI.setTargetNum(this)" style="width:105px"></label>' +
+        '</div></div>';
+    }
+
+    // Per-user certified card terms (myTerms, stored separately per user)
+    h += '<div class="subsec" data-myterms="' + esc(id) + '"><div class="small"><b>Your certified terms (' + esc(c.myTermsUser) + ')</b> - override standard KB defaults for 180 days (stored only for ' + esc(c.myTermsUser) + ').</div>';
+    if (c.myTermsActive && c.myTermsActive.length) {
+      h += '<ul>' + c.myTermsActive.map(function (t) {
+        return '<li class="small"><b>' + esc(t.label) + ':</b> ' + esc(nf(t.value, 2)) +
+          (t.condition ? ' - ' + esc(t.condition) : '') +
+          (t.ref ? ' [' + esc(t.ref) + ']' : '') +
+          ' (certified ' + esc(t.certifiedAt) + ', expires ' + esc(t.expiresAt) + ') ' +
+          '<button class="lnk" type="button" data-id="' + esc(id) + '" data-field="' + esc(t.field) + '" onclick="CardsUI.removeTerm(this)">Remove</button></li>';
+      }).join('') + '</ul>';
+    }
+    if (c.myTermsExpired && c.myTermsExpired.length) {
+      h += '<ul>' + c.myTermsExpired.map(function (t) {
+        return '<li class="small warn"><b>' + esc(t.label) + ' (expired):</b> ' + esc(nf(t.value, 2)) +
+          ' (certified ' + esc(t.certifiedAt) + ') ' +
+          '<button class="btn small" type="button" data-id="' + esc(id) + '" data-field="' + esc(t.field) + '" onclick="CardsUI.recertTerm(this)">Re-certify today</button> ' +
+          '<button class="lnk" type="button" data-id="' + esc(id) + '" data-field="' + esc(t.field) + '" onclick="CardsUI.removeTerm(this)">Remove</button></li>';
+      }).join('') + '</ul>';
+    }
+    h += '<div class="row">' +
+      '<label>Field<select id="mtF_' + esc(id) + '">' + MY_TERM_FIELDS.map(function (f) { return '<option value="' + esc(f.id) + '">' + esc(f.label) + '</option>'; }).join('') + '</select></label>' +
+      '<label>Your value<input class="s" id="mtV_' + esc(id) + '" type="number" min="0" step="any" placeholder="Value" style="width:95px"></label>' +
+      '<label>Condition<input id="mtC_' + esc(id) + '" maxlength="120" placeholder="e.g. LTF via business relationship" style="width:180px"></label>' +
+      '<label>Note / ref<input id="mtR_' + esc(id) + '" maxlength="80" placeholder="e.g. RM email" style="width:120px"></label>' +
+      '<button class="btn small" type="button" data-id="' + esc(id) + '" onclick="CardsUI.saveTerm(this)">Certify my term</button>' +
+      '</div></div>';
+
+    h += '<div class="subsec" data-pv="' + esc(id) + '">' + pvPicker(inst, false) + '</div>';
     h += '<div class="row"><button class="btn small" type="button" onclick="CardsUI.toggleReviewed(\'' + esc(id) + '\')">' + (cfg.reviewed ? 'Mark back as DRAFT' : 'Mark rules reviewed by me') + '</button></div>';
     h += '</details>';
 
@@ -750,8 +1191,10 @@
         o.rows.forEach(function (r, i) {
           var neg = !r.res.excluded && r.res.net < 0;
           var badge = r.cfg.reviewed ? '<span class="rev">Reviewed</span>' : '<span class="draft">DRAFT</span>';
-          h += '<div class="rk' + (neg ? ' neg' : '') + '" data-rank="' + (i + 1) + '" data-card="' + esc(r.instId) + '"><div><b>' + (i + 1) + '. ' + esc(r.label) + '</b> ' + badge + (r.res.pvPending ? ' <span class="draft">Unapproved value</span>' : '') + (r.res.liquidityWarn ? ' <span class="chip medium">' + nf(r.res.runwayMonths, 1) + ' mo queue</span>' : '') + '</div>' +
+          var ytBadge = r.card.myTermsActive && r.card.myTermsActive.length ? ' <span class="rev">Your terms</span>' : '';
+          h += '<div class="rk' + (neg ? ' neg' : '') + '" data-rank="' + (i + 1) + '" data-card="' + esc(r.instId) + '"><div><b>' + (i + 1) + '. ' + esc(r.label) + '</b> ' + badge + ytBadge + (r.res.pvPending ? ' <span class="draft">Unapproved value</span>' : '') + (r.res.liquidityWarn ? ' <span class="chip medium">' + nf(r.res.runwayMonths, 1) + ' mo queue</span>' : '') + '</div>' +
             '<div><b class="' + (neg ? 'err' : '') + '">' + (r.res.excluded ? 'No reward' + (r.res.feeAmt > 0 ? ' (-' + esc(inrs(r.res.feeAmt)) + ' fee)' : '') : (r.res.pvPending ? '~' + esc(inrs(r.res.netLow)) + ' to ' + esc(inrs(r.res.net)) + ' (high end ranked, ' + esc(nf(r.res.yieldPct, 2)) + '% at high)' : (r.res.net >= 0 ? '~' : '') + esc(inrs(r.res.net)) + ' (' + esc(nf(r.res.yieldPct, 2)) + '% net)')) + '</b></div>' +
+            (r.res.waiverVal > 0 ? '<div class="small" data-k="waiverval"><b>+ Fee-waiver benefit:</b> ~' + esc(inrs(r.res.waiverVal)) + ' (shown separately from rewards)</div>' : '') +
             '<ul>' + r.lines.map(function (l) { return '<li>' + esc(l) + '</li>'; }).join('') + '</ul>' +
             '<div class="small">Rules used: ' + (r.res.used.length ? r.res.used.map(function (u) { var p = r.ad.rules.filter(function (x) { return x.ruleId === u.rule.id; })[0]; return esc(u.rule.name) + (p ? ' [' + esc(p.confidence) + ' confidence]' : ''); }).join('; ') : 'base earn only') + '</div></div>';
         });
@@ -818,6 +1261,74 @@
       else c[f] = num(v);
       save(d); UI.advOut = null; redraw();
     },
+    setTargetFlag: function (el) {
+      var id = el && el.getAttribute('data-id'), f = el && el.getAttribute('data-tf');
+      if (!id || !f) return;
+      var d = load(), c = d.held[id]; if (!c) return;
+      var ad = kbById(kbIdOf(id, c)); if (!ad) return;
+      var curCard = toEngine(ad, c, { prime: d.prime }, id);
+      var base = curCard.target || proposedTargetFor(ad, curCard, todayIso());
+      if (!base) return;
+      c.target = Object.assign({ enabled: false, chase: false, status: 'approved', period: 'year', amount: base.amount, feeSaved: base.feeSaved, label: base.label, unconfirmed: !!base.unconfirmed }, c.target || {});
+      c.target[f] = !!el.checked;
+      if (f === 'chase' && el.checked) c.target.enabled = true;
+      c.target.status = 'approved';
+      save(d); UI.advOut = null; redraw();
+    },
+    setTargetNum: function (el) {
+      var id = el && el.getAttribute('data-id'), f = el && el.getAttribute('data-tf');
+      if (!id || !f) return;
+      var d = load(), c = d.held[id]; if (!c) return;
+      var ad = kbById(kbIdOf(id, c)); if (!ad) return;
+      var curCard = toEngine(ad, c, { prime: d.prime }, id);
+      var base = curCard.target || proposedTargetFor(ad, curCard, todayIso());
+      c.target = Object.assign({ enabled: false, chase: false, status: 'custom', period: 'year', amount: base ? base.amount : 0, feeSaved: base ? base.feeSaved : 0, label: 'Annual fee waiver', unconfirmed: false }, c.target || {});
+      c.target[f] = Math.max(0, num(el.value));
+      c.target.status = 'custom';
+      c.target.unconfirmed = false;
+      save(d); UI.advOut = null; redraw();
+    },
+    saveTerm: function (btn) {
+      var id = btn && btn.getAttribute('data-id'); if (!id) return;
+      var fEl = document.getElementById('mtF_' + id), vEl = document.getElementById('mtV_' + id);
+      var cEl = document.getElementById('mtC_' + id), rEl = document.getElementById('mtR_' + id);
+      var field = fEl ? fEl.value : '', rawV = vEl ? String(vEl.value || '').trim() : '';
+      if (!termFieldMeta(field) || rawV === '' || num(rawV) < 0) {
+        UI.err = 'Enter a non-negative value for your certified card term.';
+        redraw();
+        return;
+      }
+      var d = load(), c = d.held[id]; if (!c) return;
+      var u = currentUser();
+      c.myTermsByUser = (c.myTermsByUser && typeof c.myTermsByUser === 'object') ? c.myTermsByUser : {};
+      c.myTermsByUser[u] = (c.myTermsByUser[u] && typeof c.myTermsByUser[u] === 'object') ? c.myTermsByUser[u] : {};
+      c.myTermsByUser[u][field] = {
+        value: num(rawV),
+        condition: cEl ? String(cEl.value || '').trim().slice(0, 120) : '',
+        ref: rEl ? String(rEl.value || '').trim().slice(0, 80) : '',
+        certifiedAt: todayIso()
+      };
+      UI.err = '';
+      save(d); UI.advOut = null; redraw();
+    },
+    recertTerm: function (btn) {
+      var id = btn && btn.getAttribute('data-id'), field = btn && btn.getAttribute('data-field');
+      if (!id || !field) return;
+      var d = load(), c = d.held[id], u = currentUser();
+      if (!c || !c.myTermsByUser || !c.myTermsByUser[u] || !c.myTermsByUser[u][field]) return;
+      c.myTermsByUser[u][field].certifiedAt = todayIso();
+      save(d); UI.advOut = null; redraw();
+    },
+    removeTerm: function (btn) {
+      var id = btn && btn.getAttribute('data-id'), field = btn && btn.getAttribute('data-field');
+      if (!id || !field) return;
+      var d = load(), c = d.held[id], u = currentUser();
+      if (c && c.myTermsByUser && c.myTermsByUser[u]) {
+        delete c.myTermsByUser[u][field];
+        if (!Object.keys(c.myTermsByUser[u]).length) delete c.myTermsByUser[u];
+      }
+      save(d); UI.advOut = null; redraw();
+    },
     approvePv: function (id, routeId) {
       var d = load(), c = d.held[id]; if (!c) return;
       var ad = kbById(kbIdOf(id, c)); if (!ad) return;
@@ -839,10 +1350,8 @@
     merchant: function (id) {
       var x = (window.MERCHANT_ROUTES || []).filter(function (r) { return r.id === id; })[0];
       if (!x || !K || !K.patchForm) return;
-      // Preserve existing note text instead of overwriting what user already wrote
       var cur = String((K.getForm ? K.getForm().note : '') || '').trim();
       var all = window.MERCHANT_ROUTES || [], low = function (t) { return String(t).toLowerCase(); };
-      // remove a merchant label this chip added earlier ("team lunch (Swiggy)" -> "team lunch") so switching never stacks labels
       all.forEach(function (r) { var tail = ' (' + r.label + ')'; if (low(cur).slice(-tail.length) === low(tail)) cur = cur.slice(0, cur.length - tail.length).trim(); });
       var onlyLabel = all.some(function (r) { return low(cur) === low(r.label); });
       var note = (!cur || onlyLabel) ? x.label : (low(cur).indexOf(low(x.label)) >= 0 ? cur : cur + ' (' + x.label + ')');
@@ -900,14 +1409,12 @@
       return { pts: 0, val: cb, pct: amt ? cb / amt * 100 : 0, txt: pct + '% back (' + inrs(cb) + ')' };
     }
     if (r.kind === 'instadeals') {
-      // 0% fee, upfront 1% discount + 1X base points on capped amount
       var charged = (capAmt - discAmt) + ovAmt;
       var basePts = card.baseRate * charged / 100;
       var val = basePts * card.pointValue + discAmt - feeAmt;
       var extraNote = ovAmt > 0 ? ' (only first ' + inrs(capAmt) + ' gets Insta Deals cap)' : '';
       return { pts: basePts, val: val, pct: amt ? val / amt * 100 : 0, txt: '~' + nf(basePts) + ' pts + ' + inrs(discAmt) + ' off (net ' + inrs(val) + ', ' + nf(amt ? val / amt * 100 : 0, 2) + '%)' + extraNote };
     }
-    // kind === 'points': base + accelerated bonus, respecting brandCap, voucher sub-cap, or BizBlack shared 7,500 cap
     var billed = capAmt + (capAmt * feePct / 100);
     var basePts2 = card.baseRate * (amt + feeAmt) / 100;
     var extraMult = Math.max(0, (r.mult || 1) - 1);
@@ -918,7 +1425,6 @@
       capNote = ' (capped at ' + nf(card.voucherBonusCap) + ' bonus pts/mo)';
     }
     if (r.sharesBizCap) {
-      // Check actual remaining 7,500 bonus RP on this BizBlack instance!
       var bizRule = (card.rules || [])[0];
       if (bizRule && bizRule.cap && bizRule.cap.amount > 0) {
         var bKey = 'cap|' + bizRule.id + '|' + bizRule.cap.period + '|' + periodKey(card, bizRule.cap.period, today);
@@ -970,9 +1476,12 @@
     var mine = rows.filter(function (r) { return chosenMethod(r.ad, r.cfg, 1) === form.method || (r.cfg.method && r.cfg.method === form.method); })[0];
     var split = amt >= 20000 ? splitAdvice(items, rows, amt, today, cat, { prime: d.prime }, { feePct: feePct }) : null;
 
-    h += '<div class="note" id="kcHint"><b>Best card for a direct card payment: ' + esc(best.label) + '</b> (' + esc(hintVal(best.res, feePct)) + ')' + (best.res.pvPending ? ' <span class="draft">Unapproved value</span>' : '');
+    h += '<div class="note" id="kcHint"><b>Best card for a direct card payment: ' + esc(best.label) + '</b> (' + esc(hintVal(best.res, feePct)) + ')' +
+      (best.card.myTermsActive && best.card.myTermsActive.length ? ' <span class="rev">Your terms</span>' : '') +
+      (best.res.pvPending ? ' <span class="draft">Unapproved value</span>' : '');
+    if (best.res.waiverVal > 0) h += '<br><span class="small">+ Fee-waiver benefit: ~' + esc(inrs(best.res.waiverVal)) + ' (separate from rewards)</span>';
     if (best.lines && best.lines[0]) h += '<br><span class="small">' + esc(best.lines[0]) + '</span>';
-    if (mine && mine !== best && best.res.net > mine.res.net + 1) h += '<br><span class="small">You picked ' + esc(mine.label) + ': about ' + esc(inrs(best.res.net - mine.res.net)) + ' less.</span>';
+    if (mine && mine !== best && best.res.rankScore > mine.res.rankScore + 1) h += '<br><span class="small">You picked ' + esc(mine.label) + ': about ' + esc(inrs(best.res.rankScore - mine.res.rankScore)) + ' less.</span>';
     if (rows[1] && !rows[1].res.excluded) h += '<br><span class="small">Next: ' + esc(rows[1].label) + ' ' + esc(rows[1].res.pvPending ? '~' + inrs(rows[1].res.netLow) + ' to ' + inrs(rows[1].res.net) : '~' + inrs(rows[1].res.net)) + '</span>';
     if (split) h += '<br><span class="small"><b>Tip - split across cards for +' + esc(inrs(split.gain)) + ':</b> ' + split.legs.map(function (l) { return esc(l.label) + ' ' + esc(inrs(l.amount)); }).join(' + ') + '</span>';
     if (best.res.liquidityWarn) h += '<br><span class="small" style="color:#8a4b00">Liquidity alert: ' + esc(best.label) + ' has a ' + nf(best.res.runwayMonths, 1) + '-month redemption queue.</span>';
@@ -1027,6 +1536,7 @@
     if (!best || best.res.excluded) return '';
     var mer = merchantFor(draft);
     var msg = 'Card tip: ' + best.label + ' earns ' + (best.res.pvPending ? '~' + inrs(best.res.netLow) + ' to ' + inrs(best.res.net) + ' (unapproved value)' : '~' + inrs(best.res.net) + ' (' + nf(best.res.yieldPct, 2) + '%)');
+    if (best.res.waiverVal > 0) msg += ' + ~' + inrs(best.res.waiverVal) + ' fee waiver';
     if (mer && mer.warn) msg += ' | ' + mer.warn;
     return '<div class="note" style="margin-top:6px;padding:6px 9px;font-size:12.5px">' + esc(msg) + '</div>';
   }
@@ -1035,6 +1545,9 @@
     render: renderHTML,
     stateOf: stateOf,
     pvStatus: pvStatus,
+    termsStatus: termsStatus,
+    waiverProgress: waiverProgress,
+    currentUser: currentUser,
     load: load,
     hint: addHint,
     draftHint: draftHint,
@@ -1047,7 +1560,6 @@
 
   /* ======================= Register Module ======================= */
   var mod = { id: 'cards', label: 'Cards', icon: '\uD83D\uDCB3', render: function (k) { K = k; return renderHTML(); },
-    // The core tells modules when a payment method is renamed, so each held card keeps pointing at it.
     onListRename: function (kind, ren) {
       if (kind !== 'methods' || !ren) return;
       var d = load(), changed = false;

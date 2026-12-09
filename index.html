@@ -77,6 +77,10 @@ label .in{margin-top:3px;font-weight:400;font-size:16px;color:var(--ink)}
 .modal{position:fixed;inset:0;background:rgba(10,20,16,.5);z-index:20;display:flex;align-items:flex-end;justify-content:center}
 .sheet{background:#fff;width:100%;max-width:640px;max-height:92vh;overflow:auto;border-radius:18px 18px 0 0;padding:16px;padding-bottom:calc(20px + env(safe-area-inset-bottom))}
 .toast{position:fixed;left:12px;right:12px;bottom:calc(84px + env(safe-area-inset-bottom));max-width:616px;margin:auto;background:#16231f;color:#fff;border-radius:12px;padding:12px 14px;display:flex;justify-content:space-between;gap:10px;align-items:center;z-index:30;font-size:14.5px}
+.updbar{position:sticky;top:calc(52px + env(safe-area-inset-top));z-index:6;background:#16231f;color:#fff;border-radius:12px;padding:10px 12px;margin-bottom:12px;display:flex;justify-content:space-between;gap:10px;align-items:center;font-size:14.5px}
+.updbar button{background:#f4c24b;border:0;border-radius:8px;padding:6px 12px;font-weight:700;cursor:pointer}
+.tour .dots{display:flex;gap:5px;justify-content:center;margin:6px 0 10px}.tour .dots i{width:7px;height:7px;border-radius:50%;background:var(--line)}.tour .dots i.on{background:var(--brand)}
+.tour h2{margin:0 0 6px}.tour .tx{font-size:15.5px;line-height:1.5}
 .toast button{background:#f4c24b;border:0;border-radius:8px;padding:6px 12px;font-weight:700;cursor:pointer}
 .lrow{display:grid;grid-template-columns:1fr;gap:6px;padding:10px 0;border-bottom:1px solid var(--line)}
 .kv{display:flex;justify-content:space-between;gap:10px;padding:6px 0;font-size:14.5px}
@@ -95,7 +99,8 @@ label .in{margin-top:3px;font-weight:400;font-size:16px;color:var(--ink)}
 <script>
 'use strict';
 /* ====================== basics ====================== */
-const VERSION = '1.2 (draft)';
+const VERSION = '1.3';
+const TOUR_VER = '1.2';
 const KEY = 'kharcha_v1';
 const $ = id => document.getElementById(id);
 const num = v => Number(String(v == null ? '' : v).replace(/[₹,\s]/g, ''));
@@ -159,7 +164,9 @@ function fresh() {
     lists: { value: JSON.parse(JSON.stringify(DEF)), updated: 0, dirty: false },
     me: '', cfg: { url: '', key: '' }, cursor: 0, lastSync: 0,
     last: { method: '', category: '' }, lastByCat: {}, learn: {},
-    setup: false, join: false, hideCards: false, hideHints: false, iosTipOff: false
+    role: '', secName: '', scopeHash: '', closedMonths: [],
+    setup: false, join: false, hideCards: false, hideHints: false, iosTipOff: false,
+    tour: { seen: '', off: '', next: 0 }, inst: { off: false, next: 0 }
   };
 }
 function load() {
@@ -169,6 +176,8 @@ function load() {
       const o = Object.assign(fresh(), JSON.parse(r));
       o.lastByCat = o.lastByCat || {};
       o.modules = o.modules || {};
+      o.tour = Object.assign({ seen: '', off: '', next: 0 }, o.tour || {});
+      o.inst = Object.assign({ off: false, next: 0 }, o.inst || {});
       return o;
     }
   } catch (e) { /* ignore */ }
@@ -179,12 +188,41 @@ let saveT;
 function save() { clearTimeout(saveT); saveT = setTimeout(() => store.set(JSON.stringify(S)), 150); }
 function saveNow() { clearTimeout(saveT); store.set(JSON.stringify(S)); }
 const L = () => S.lists.value;
+const isSec = () => S.role === 'secretary';
+const ymOfIso = d => String(d || '').slice(0, 7);
+function secClosed(ym) {
+  if ((S.closedMonths || []).includes(ym)) return true;
+  try { return !!(window.CloseCore && window.CloseCore.monthStatus && window.CloseCore.monthStatus(ym) === 'closed'); } catch (e) { return false; }
+}
+const cardNames = () => L().methods.filter(m => m.t === 'card').map(m => m.n);
+function allowedMethods(scope) { return isSec() && normScope(scope) === 'Household' ? cardNames() : L().methods.map(m => m.n); }
+// The assistant's rules, shown before she saves. The Sheet enforces the same rules again.
+function secBlock(list) {
+  if (!isSec()) return '';
+  for (const d of list) {
+    if (d.date && secClosed(ymOfIso(d.date))) return ymLabel(ymOfIso(d.date)) + ' is closed. Choose a date in an open month.';
+    if (d.method && normScope(d.scope) === 'Household' && !cardNames().includes(d.method)) return 'Household expenses can only be added on a card (' + (cardNames().join(', ') || 'none set up') + '). Choose a card, or switch the book to Business.';
+  }
+  return '';
+}
+const REJ_WORDS = {
+  'Month is closed': 'This month is closed. Ask the owner.',
+  'Owner entry is read-only for secretary': 'This is an owner entry. You can flag it, not change it.',
+  'Edited by owner': 'The owner has edited this entry.',
+  'Method not in secretary card scope': 'Household entries must be on a card.'
+};
+const friendlyRej = r => REJ_WORDS[r] || r;
+function secMine(e) {
+  if (!isSec()) return true;
+  if (e.audit) { try { const a = JSON.parse(e.audit); return a.cr === 'secretary' && a.ur !== 'owner'; } catch (x) { return false; } }
+  return !!(e.dirty || e.rej);
+}
 const toks = s => String(s || '').split(',').map(x => x.trim().toLowerCase()).filter(Boolean);
 const live = () => Object.values(S.entries).filter(e => !e.deleted);
 const U = {
   tab: 'add', mode: 'quick', month: '', q: '', mFilter: '', scope: 'all', allCats: false,
   text: '', drafts: [], form: null, edit: null, syncing: false, err: '', warn: '',
-  lastSaved: [], lastDeleted: null, install: null, joinMsg: '', swWait: null
+  lastSaved: [], lastDeleted: null, install: null, joinMsg: '', swWait: null, swReg: null, instOverride: '', tourStep: -1
 };
 const MODULES = [], ADD_HINTS = [];
 function hintsHtml() {
@@ -205,7 +243,8 @@ window.Kharcha = {
   sync: () => sync(true),
   getModuleData(id) { const m = S.modules && S.modules[id]; return m && m.value != null ? JSON.parse(JSON.stringify(m.value)) : null; },
   setModuleData(id, obj) { if (!/^[\w-]{1,30}$/.test(id)) return; S.modules = S.modules || {}; S.modules[id] = { value: JSON.parse(JSON.stringify(obj)), updated: Date.now(), dirty: true }; save(); schedSync(); },
-  rerender() { render(); }
+  rerender() { render(); },
+  addEntry(e) { if (!e || !e.id) return; S.entries[e.id] = e; saveNow(); schedSync(); render(); }
 };
 
 /* ====================== text understanding (no AI, no internet) ====================== */
@@ -321,7 +360,7 @@ function inferScope(cat, method, note) {
   return 'Household';
 }
 function blankDraft() {
-  return { amount: '', category: '', method: S.last.method || '', who: S.me, date: todayIso(), note: '', scope: 'Household', scopeManual: false, methodManual: false, hints: [], assumedMethod: false };
+  return { amount: '', category: '', method: S.last.method || '', who: S.me, date: todayIso(), note: '', scope: 'Household', scopeManual: false, methodManual: false, hints: [], assumedMethod: false, isRefund: false };
 }
 function parseText(raw) {
   const text = norm(raw);
@@ -361,7 +400,7 @@ function parseText(raw) {
 }
 function missing(d) {
   const m = [];
-  if (!(num(d.amount) > 0)) m.push('amount');
+  if (!(d.isRefund ? Math.abs(num(d.amount)) > 0 : num(d.amount) > 0)) m.push('amount');
   if (!d.category) m.push('category');
   if (!d.method) m.push('payment method');
   if (!d.date) m.push('date');
@@ -377,18 +416,19 @@ function learnFrom(d) {
   const ks = Object.keys(S.learn);
   if (ks.length > 300) ks.slice(0, ks.length - 300).forEach(k => delete S.learn[k]);
 }
+function signedAmt(d) { const a = Math.round(Math.abs(num(d.amount)) * 100) / 100; return d.isRefund ? -a : a; }
 function makeEntry(d) {
   const now = Date.now();
   return {
-    id: uid(), date: d.date, amount: Math.round(num(d.amount) * 100) / 100,
-    category: d.category, method: d.method, who: d.who || S.me,
+    id: uid(), date: d.date, amount: signedAmt(d),
+    category: d.category, method: d.method, who: isSec() ? S.me : (d.who || S.me),
     note: (d.note || '').trim(), scope: normScope(d.scope),
     created: now, updated: now, deleted: 0, dirty: true
   };
 }
 function findDuplicate(d) {
-  const amt = Math.round(num(d.amount) * 100) / 100;
-  if (!(amt > 0) || !d.category || !d.date) return null;
+  const amt = signedAmt(d);
+  if (!(Math.abs(amt) > 0) || !d.category || !d.date) return null;
   return live().find(e => Math.abs(e.amount - amt) < 0.01 && e.category === d.category && e.date === d.date) || null;
 }
 window.__parse = parseText; // used by tests
@@ -437,7 +477,8 @@ function fixEntry(e) {
     who: String(e.who || ''), note: String(e.note || ''),
     scope: normScope(e.scope),
     created: Number(e.created) || 0, updated: Number(e.updated) || 0,
-    deleted: Number(e.deleted) ? 1 : 0
+    deleted: Number(e.deleted) ? 1 : 0,
+    audit: String(e.audit || '')
   };
 }
 const pending = () => Object.values(S.entries).filter(e => e.dirty).length + (S.lists.dirty ? 1 : 0) + Object.values(S.modules || {}).filter(m => m.dirty).length;
@@ -456,8 +497,10 @@ async function sync(manual) {
     const mSent = {}, mSnap = {};
     Object.keys(S.modules || {}).forEach(id => { const m = S.modules[id]; if (m.dirty) { mSent[id] = { value: m.value, updated: m.updated }; mSnap[id] = m.updated; } });
     if (Object.keys(mSent).length) body.modules = mSent;
-    if (S.lists.dirty && !S.listsFirst) body.lists = { value: S.lists.value, updated: S.lists.updated };
+    if (isSec()) body.scopeHash = S.scopeHash || '';
+    if (S.lists.dirty && !S.listsFirst && !isSec()) body.lists = { value: S.lists.value, updated: S.lists.updated };
     const j = await api(body);
+    if ((j.role === 'secretary') !== isSec()) throw new Error(isSec() ? 'This passcode is no longer the assistant passcode. Ask for a new assistant link.' : 'That is the assistant passcode. Use the owner passcode on this phone.');
     let skipped = 0;
     const rejected = new Set((j.rejected || []).map(e => String(e.id)));
     (j.entries || []).concat(j.rejected || []).forEach(raw => {
@@ -467,7 +510,22 @@ async function sync(manual) {
       if (loc && loc.dirty && loc.updated > e.updated && !(wasRejected && loc.updated === snap[e.id])) return;
       S.entries[e.id] = Object.assign(e, { dirty: false });
     });
-    sent.forEach(e => { const loc = S.entries[e.id]; if (loc && loc.updated === snap[e.id]) loc.dirty = false; });
+    if (isSec()) {
+      if (j.fullResync) {
+        const keep = new Set((j.entries || []).concat(j.rejected || []).map(x => String(x.id)));
+        Object.keys(S.entries).forEach(id => { const x = S.entries[id]; if (!keep.has(id) && !x.dirty && !x.rej) delete S.entries[id]; });
+      }
+      (j.removeIds || []).forEach(id => { const x = S.entries[id]; if (x && !x.dirty) delete S.entries[id]; });
+      S.scopeHash = String(j.scopeHash || ''); S.closedMonths = Array.isArray(j.closedMonths) ? j.closedMonths : [];
+      if (j.secName) S.secName = String(j.secName);
+      S.me = S.secName || 'Assistant';
+    }
+    // v1.3: the connector may refuse a write (bad value, closed month, size limit). Never show such an entry as saved.
+    const rw = {}; (j.rejectedWrites || []).forEach(x => { if (x && x.id) rw[String(x.id)] = String(x.reason || 'Not accepted'); });
+    sent.forEach(e => {
+      const loc = S.entries[e.id];
+      if (loc && loc.updated === snap[e.id]) { loc.dirty = false; if (rw[e.id] && !rejected.has(e.id)) loc.rej = friendlyRej(rw[e.id]); else delete loc.rej; }
+    });
 
     // Modules sync + clock-skew reconciliation (server force-returns canonical module if rejected)
     const mj = j.modules || {};
@@ -481,7 +539,9 @@ async function sync(manual) {
     });
     Object.keys(mSnap).forEach(id => { const loc = S.modules[id]; if (loc && loc.updated === mSnap[id]) loc.dirty = false; });
 
-    U.warn = skipped ? skipped + ' row(s) in the Sheet could not be read (bad id or date) and were skipped.' : '';
+    const unsaved = Object.values(S.entries).filter(e => e.rej && !e.deleted);
+    U.warn = (skipped ? skipped + ' row(s) in the Sheet could not be read (bad id or date) and were skipped. ' : '') +
+      (unsaved.length ? unsaved.length + ' entr' + (unsaved.length === 1 ? 'y was' : 'ies were') + ' NOT saved to the Sheet (' + unsaved[0].rej + (unsaved[0].note ? '; note: ' + unsaved[0].note.slice(0, 20) : '') + '). Open it in Recent, fix it and save again.' : '');
 
     // Lists sync + clock-skew reconciliation
     if (S.listsFirst) {
@@ -547,17 +607,17 @@ function filterByScope(es) { return U.scope === 'all' ? es : es.filter(e => norm
 
 /* ====================== draft editor (shared by type and edit) ====================== */
 function draftHtml(c, i, d) {
-  const cats = withCur(L().categories.map(x => x.n), d.category), meths = withCur(L().methods.map(x => x.n), d.method), ppl = withCur(L().people.map(x => x.n), d.who);
-  const need = k => (k === 'amount' ? !(num(d.amount) > 0) : !d[k]) ? ' need' : '';
-  const cardTip = (c === 't' && !S.hideHints && window.CardsModule && window.CardsModule.draftHint) ? window.CardsModule.draftHint(d) : '';
+  const cats = withCur(L().categories.map(x => x.n), d.category), meths = withCur(allowedMethods(d.scope), d.method), ppl = withCur(L().people.map(x => x.n), d.who);
+  const need = k => (k === 'amount' ? !(d.isRefund ? Math.abs(num(d.amount)) > 0 : num(d.amount) > 0) : !d[k]) ? ' need' : '';
+  const cardTip = (c === 't' && !isSec() && !S.hideHints && window.CardsModule && window.CardsModule.draftHint) ? window.CardsModule.draftHint(d) : '';
   return `<div class="dcard"><div class="grid2">
     <label>Amount (₹)<input class="in${need('amount')}" inputmode="decimal" value="${esc(d.amount)}" oninput="dset('${c}',${i},'amount',this.value)"></label>
     <label>Date<input class="in" type="date" value="${esc(d.date)}" onchange="dset('${c}',${i},'date',this.value)"></label>
     <label>What for<select class="in${need('category')}" onchange="dset('${c}',${i},'category',this.value,1)">${opt(cats, d.category, 'Choose…')}</select></label>
     <label>Book<select class="in" onchange="dset('${c}',${i},'scope',this.value,1)"><option value="Household"${normScope(d.scope) === 'Household' ? ' selected' : ''}>Household</option><option value="Business"${normScope(d.scope) === 'Business' ? ' selected' : ''}>Business</option></select></label>
     <label>Paid by ${d.assumedMethod ? '<span class="assume">assumed</span>' : ''}<select class="in${need('method')}" onchange="dset('${c}',${i},'method',this.value,1)">${opt(meths, d.method, 'Choose…')}</select></label>
-    <label>Who<select class="in" onchange="dset('${c}',${i},'who',this.value)">${opt(ppl, d.who)}</select></label>
-    <label style="grid-column:1/-1">Note<input class="in" value="${esc(d.note)}" oninput="dset('${c}',${i},'note',this.value)"></label>
+    ${isSec() ? '' : `<label>Who<select class="in" onchange="dset('${c}',${i},'who',this.value)">${opt(ppl, d.who)}</select></label>`}
+    <label style="grid-column:1/-1">Note<input class="in" value="${esc(d.note)}" maxlength="500" oninput="dset('${c}',${i},'note',this.value)"></label>
   </div>${d.hints && d.hints.length ? `<div class="hint">${d.hints.map(esc).join('<br>')}</div>` : ''}${cardTip}${c === 't' ? `<button class="lnk" onclick="ddel(${i})">Remove this one</button>` : ''}</div>`;
 }
 function getD(c, i) { return c === 't' ? U.drafts[i] : c === 'q' ? U.form : U.edit; }
@@ -578,11 +638,85 @@ function refreshSave() {
 function ddel(i) { U.drafts.splice(i, 1); render(); }
 
 /* ====================== Add tab ====================== */
+/* ---------- install prompt that knows the phone ---------- */
+function detectPlatform() {
+  if (U.instOverride) return U.instOverride;
+  const ua = navigator.userAgent || '';
+  const iosDev = /iPhone|iPad|iPod/i.test(ua) || (/Macintosh/i.test(ua) && navigator.maxTouchPoints > 1);
+  if (iosDev) return /CriOS|FxiOS|EdgiOS|OPiOS|GSA\//i.test(ua) ? 'ios-other' : 'ios';
+  if (/Android/i.test(ua)) return /SamsungBrowser|Firefox|Opera|OPR\//i.test(ua) ? 'android-other' : 'android';
+  return 'desktop';
+}
+function isInstalled() {
+  return !!(window.navigator.standalone || (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches));
+}
+function inApp() { return /WhatsApp|FBAN|FBAV|Instagram|Line\/|MicroMessenger|;\s*wv\)/i.test(navigator.userAgent || ''); }
+function installSteps(pl) {
+  const inAppNote = inApp() ? '<p class="sub"><b>You opened Kharcha inside another app.</b> Tap the menu or compass icon to open it in Safari (iPhone) or Chrome (Android) first, then install.</p>' : '';
+  const html = installStepsCore(pl);
+  return inAppNote + html + ((pl === 'ios' || pl === 'android') && !inAppNote ? '<p class="sub">Opened this from WhatsApp? Open the page in ' + (pl === 'ios' ? 'Safari' : 'Chrome') + ' first.</p>' : '');
+}
+function installStepsCore(pl) {
+  if (pl === 'ios') return '<ol class="sub"><li>Tap the <b>Share</b> button (the square with an arrow, at the bottom of Safari).</li><li>Scroll and tap <b>Add to Home Screen</b>.</li><li>Tap <b>Add</b>. Open Kharcha from your Home Screen from now on.</li></ol>';
+  if (pl === 'ios-other') return '<ol class="sub"><li>This browser cannot install apps on iPhone. Open this same page in <b>Safari</b> (copy the address and paste it there).</li><li>Then tap <b>Share</b>, then <b>Add to Home Screen</b>, then <b>Add</b>.</li></ol>';
+  if (pl === 'android') return U.install ? '<p class="sub">Tap <b>Install app</b> below. If it does nothing, use the Chrome menu (three dots) and choose <b>Install app</b>.</p>' : '<ol class="sub"><li>Tap the Chrome menu (three dots, top right).</li><li>Tap <b>Install app</b> (or <b>Add to Home screen</b>).</li><li>Tap <b>Install</b>. Open Kharcha from your Home Screen from now on.</li></ol>';
+  if (pl === 'android-other') return '<ol class="sub"><li>Open the browser menu.</li><li>Tap <b>Install app</b> or <b>Add to Home screen</b>. If you do not see it, open this page in <b>Chrome</b> and try again.</li></ol>';
+  return '<p class="sub">Kharcha is made for phones. Open this page on your phone, and you will see the steps for it. On a computer with Chrome or Edge, the install icon sits at the right end of the address bar.</p>';
+}
+function platformPicker() {
+  return '<p class="sub" style="margin:6px 0 0">Not your phone? <a href="#" onclick="U.instOverride=\'ios\';render();return false">I use an iPhone</a> · <a href="#" onclick="U.instOverride=\'android\';render();return false">I use Android</a></p>';
+}
 function iosBanner() {
-  const isIos = /iPhone|iPad|iPod/i.test(navigator.userAgent || '');
-  const standalone = window.navigator.standalone || (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches);
-  if (!isIos || standalone || S.iosTipOff) return '';
-  return `<div class="note warn"><div class="row between"><span><b>Tip for iPhone:</b> Tap Share &rarr; <b>Add to Home Screen</b> so Safari never clears your offline data after 7 days.</span><button class="btn small" onclick="S.iosTipOff=true;saveNow();render()">OK</button></div></div>`;
+  const pl = detectPlatform();
+  if (isInstalled() || S.inst.off || Date.now() < S.inst.next || (pl === 'desktop' && !U.instOverride)) return '';
+  const btn = (pl === 'android' && U.install) ? '<button class="btn primary small" onclick="installApp()">Install app</button> ' : '';
+  return `<div class="note warn" id="installBanner"><b>Put Kharcha on your phone</b>${installSteps(pl)}${btn}<button class="btn small" onclick="instLater()">Not now</button> <button class="btn small" onclick="instOff()">Don't show again</button>${platformPicker()}<p class="sub" style="margin:6px 0 0">The same steps are always in Settings.</p></div>`;
+}
+function instLater() { S.inst.next = Date.now() + 864e5; saveNow(); render(); }
+function instOff() { S.inst.off = true; saveNow(); render(); }
+
+/* ---------- guided tour ---------- */
+const TOUR_STEPS = [
+  { v: '1.2', tab: 'add', t: 'Add an expense', x: 'Type it the way you say it, for example "500 petrol card" or "sabzi 120". You can also use the microphone on your phone keyboard, in English, Hindi or Hinglish. Kharcha shows a card with what it understood. Check it and tap Save.' },
+  { v: '1.2', tab: 'recent', t: 'Recent: fix or delete', x: 'Every entry is listed here. Tap one to change or delete it. A mistaken delete can be undone for a few seconds, and Settings has a backup file too.' },
+  { v: '1.2', tab: 'summary', t: 'Summary: where the money went', x: 'See the month by category, person and payment method. Use the Household and Business buttons to keep the two apart.' },
+  { v: '1.2', tab: 'm_cards', t: 'Cards: which card to use', x: 'Tick the cards you hold, then tap how you really redeem points under "Approve point values". Enter each card\'s statement day under Card settings. Until you approve, results show a range marked "Unapproved value".' },
+  { v: '1.2', tab: 'settings', t: 'Sync with the family Sheet', x: 'In Settings, Save and test connects this phone to the Google Sheet. "Share setup link" adds another phone. Entries from every phone appear in a minute or two.' },
+  { v: '1.2', tab: 'settings', t: 'Install, update and replay this tour', x: 'Settings has the install steps for your phone, a Check for updates button, and a Take the tour button to replay this at any time.' }
+];
+function cmpVer(a, b) { return String(a).localeCompare(String(b), undefined, { numeric: true }); }
+function tourSteps() { return (U.tourAll || !S.tour.seen) ? TOUR_STEPS : TOUR_STEPS.filter(st => cmpVer(st.v, S.tour.seen) > 0); }
+function tourDue() { return !isSec() && S.setup && S.tour.seen !== TOUR_VER && S.tour.off !== TOUR_VER && Date.now() >= S.tour.next && tourSteps().length > 0; }
+function tourBanner() {
+  if (!tourDue()) return '';
+  const first = !S.tour.seen;
+  return `<div class="note" id="tourBanner"><b>${first ? 'New here? Take a one-minute tour' : 'What\'s new in Kharcha ' + TOUR_VER}</b><p class="sub" style="margin:4px 0 8px">${first ? 'It shows how to add, fix, sync and use the Cards tab.' : 'A short walk through what changed.'}</p><button class="btn primary small" onclick="startTour(false)">Start tour</button> <button class="btn small" onclick="tourLater()">Remind me tomorrow</button> <button class="btn small" onclick="tourOff()">Don't show again</button></div>`;
+}
+function tourLater() { S.tour.next = Date.now() + 864e5; saveNow(); render(); toast('We will ask again tomorrow.'); }
+function tourOff() { S.tour.off = TOUR_VER; saveNow(); render(); toast('Tour hidden. You can replay it in Settings.'); }
+function startTour(all) { U.tourAll = !!all; U.tourStep = 0; showTourStep(); }
+function showTourStep() {
+  const st = tourSteps(); const i = U.tourStep;
+  if (i < 0 || !st.length) { closeModal(); return; }
+  const s0 = st[Math.min(i, st.length - 1)];
+  if (s0.tab && s0.tab !== U.tab && tabsDef().some(t => t.id === s0.tab)) { U.tab = s0.tab; render(); }
+  const last = i >= st.length - 1;
+  openModal(`<div class="tour"><h2>${esc(s0.t)}</h2><div class="dots">${st.map((_, k) => `<i class="${k === i ? 'on' : ''}"></i>`).join('')}</div><p class="tx">${esc((s0.tab === 'm_cards' && S.hideCards) ? 'The Cards tab is turned off on this phone (Simple Mode). You can turn it on in Settings if you want credit card tips and cap tracking.' : s0.x)}</p><div class="row between" style="margin-top:12px"><button class="btn" onclick="tourClose()">Close</button><span>${i > 0 ? '<button class="btn" onclick="tourGo(-1)">Back</button> ' : ''}<button class="btn primary" onclick="tourGo(1)">${last ? 'Done' : 'Next'}</button></span></div></div>`);
+  const md = $('modal').firstChild; if (md) md.onclick = e => { if (e.target === e.currentTarget) tourClose(); };
+}
+function tourGo(d) {
+  const n = tourSteps().length;
+  U.tourStep += d;
+  if (U.tourStep >= n) { S.tour.seen = TOUR_VER; saveNow(); U.tourStep = -1; closeModal(); render(); toast('Tour finished. Replay it any time in Settings.'); return; }
+  showTourStep();
+}
+function tourClose() { U.tourStep = -1; closeModal(); S.tour.next = Date.now() + 864e5; saveNow(); render(); }
+function checkUpdates() {
+  const r = U.swReg;
+  if (!navigator.onLine) { toast('Offline, could not check for updates.'); return; }
+  if (!r) { toast('Updates are checked when the app is open online.'); return; }
+  toast('Checking…');
+  r.update().then(() => setTimeout(() => { if (!U.swWait && !r.waiting && !r.installing) toast('You have the latest version.'); }, 1500)).catch(() => toast('Could not check for updates. Are you online?'));
 }
 function topCategories(selected) {
   const all = L().categories.map(x => x.n);
@@ -599,10 +733,13 @@ function topCategories(selected) {
 }
 function vAdd() {
   if (!U.form) U.form = blankDraft();
-  return `${iosBanner()}<div class="seg"><button class="${U.mode === 'quick' ? 'on' : ''}" onclick="U.mode='quick';render()">Quick add</button><button class="${U.mode === 'type' ? 'on' : ''}" onclick="U.mode='type';render()">Type or say it</button></div>${U.mode === 'quick' ? quickHtml() : typeHtml()}${recentMini()}`;
+  const instH = iosBanner();
+  return `${instH}${instH ? '' : tourBanner()}<div class="seg"><button class="${U.mode === 'quick' ? 'on' : ''}" onclick="U.mode='quick';render()">Quick add</button><button class="${U.mode === 'type' ? 'on' : ''}" onclick="U.mode='type';render()">Type or say it</button></div>${U.mode === 'quick' ? quickHtml() : typeHtml()}${recentMini()}`;
 }
 function quickHtml() {
-  const f = U.form, L1 = L(), tc = topCategories(f.category);
+  const f = U.form, L1 = L();
+  if (isSec() && f.method && normScope(f.scope) === 'Household' && !cardNames().includes(f.method)) f.method = '';
+  const tc = topCategories(f.category);
   const catChips = `<div class="chips">${tc.list.map(x => `<button class="chip${x === f.category ? ' on' : ''}" data-v="${esc(x)}" onclick="qCat(this.dataset.v)">${esc(x)}</button>`).join('')}${tc.hasMore ? `<button class="chip more" type="button" onclick="U.allCats=!U.allCats;render()">${U.allCats ? 'Less ▴' : 'More ▾'}</button>` : ''}</div>`;
   return `<div class="panel">
     <div class="row between" style="margin-bottom:4px"><span class="small" style="font-weight:600">Amount (₹)</span>
@@ -612,12 +749,13 @@ function quickHtml() {
       </div>
     </div>
     <input class="in big" inputmode="decimal" placeholder="0" value="${esc(f.amount)}" oninput="U.form.amount=this.value;refreshHint()">
+    <label class="chk"><input type="checkbox" id="qRefund" ${f.isRefund ? 'checked' : ''} onchange="U.form.isRefund=this.checked;render()"> Refund / credit (reduces spend)</label>
     <h3>What for</h3>${catChips}
-    <h3>Paid by</h3>${chips(L1.methods.map(x => x.n), f.method, 'qMeth')}
+    <h3>Paid by</h3>${chips(allowedMethods(f.scope), f.method, 'qMeth')}${isSec() && normScope(f.scope) === 'Household' ? '<p class="sub">Household expenses can only be added on a card. Switch to Business for other payment methods.</p>' : ''}
     <div id="addHint">${hintsHtml()}</div>
-    ${L1.people.length > 1 ? `<h3>Who paid</h3>${chips(L1.people.map(x => x.n), f.who, 'qWho')}` : ''}
+    ${L1.people.length > 1 && !isSec() ? `<h3>Who paid</h3>${chips(L1.people.map(x => x.n), f.who, 'qWho')}` : ''}
     <div class="grid2" style="margin-top:10px"><label>Date<input class="in" type="date" value="${esc(f.date)}" onchange="U.form.date=this.value;refreshHint()"></label>
-    <label>Note (optional)<input class="in" placeholder="e.g. Swiggy, Amazon Business" value="${esc(f.note)}" oninput="U.form.note=this.value;refreshHint()"></label></div>
+    <label>Note (optional)<input class="in" placeholder="e.g. Swiggy, Amazon Business" value="${esc(f.note)}" maxlength="500" oninput="U.form.note=this.value;refreshHint()"></label></div>
     <button class="btn primary block sticky-save" id="saveBtn" onclick="qSave()">Save expense</button></div>`;
 }
 function qCat(v) {
@@ -635,9 +773,26 @@ function qMeth(v) {
   render();
 }
 function qWho(v) { U.form.who = v; render(); }
-function qScope(v) { U.form.scope = normScope(v); U.form.scopeManual = true; render(); }
+function qScope(v) { U.form.scope = normScope(v); U.form.scopeManual = true; if (isSec() && U.form.scope === 'Household' && !cardNames().includes(U.form.method)) U.form.method = ''; render(); }
 
-function commitQuickSave() {
+function guardSave(list, go) {
+  const sb = secBlock(list); if (sb) { toast(sb); return; }
+  for (const m of MODULES) {
+    if (typeof m.beforeEntrySave !== 'function') continue;
+    for (const e of list) {
+      let r = null;
+      try { r = m.beforeEntrySave(e); } catch (x) { r = null; }
+      if (r && r.warn) {
+        window.__guardGo = go;
+        openModal(`<h2>Check before saving</h2><p>${esc(r.msg || 'This month is closed.')}</p><div class="row" style="margin-top:12px"><button class="btn" id="guardNo" onclick="window.__guardGo=null;closeModal()">Cancel</button><button class="btn primary" id="guardYes" onclick="const g=window.__guardGo;window.__guardGo=null;closeModal();g()">Save anyway</button></div>`);
+        return;
+      }
+    }
+  }
+  go();
+}
+function commitQuickSave() { guardSave([U.form], commitQuickSaveReal); }
+function commitQuickSaveReal() {
   const f = U.form;
   const e = makeEntry(f);
   learnFrom(f);
@@ -678,7 +833,8 @@ function readIt() {
   if (!t) { toast('Type or dictate an expense first.'); return; }
   U.drafts = parseText(t); render();
 }
-function commitTypeSave() {
+function commitTypeSave() { guardSave(U.drafts, commitTypeSaveReal); }
+function commitTypeSaveReal() {
   const ids = [];
   S.lastByCat = S.lastByCat || {};
   U.drafts.forEach(d => {
@@ -700,9 +856,10 @@ function tSave() {
   }
   commitTypeSave();
 }
+function secFlagOf(e) { try { return window.CloseCore && window.CloseCore.getEntryFlag ? window.CloseCore.getEntryFlag(e.id, ymOfIso(e.date)) : null; } catch (x) { return null; } }
 function entRow(e) {
-  const biz = normScope(e.scope) === 'Business' ? '<span class="tag">Biz</span>' : '';
-  return `<div class="ent" data-id="${esc(e.id)}" role="button"><div><div>${esc(e.category)}${biz}${e.note ? ' <span class="sub">· ' + esc(e.note.length > 38 ? e.note.slice(0, 38) + '…' : e.note) + '</span>' : ''}</div><div class="m">${esc(e.method)} · ${esc(e.who)}${e.dirty ? ' · waiting to sync' : ''}</div></div><div class="a">${inr(e.amount)}</div></div>`;
+  const biz = (normScope(e.scope) === 'Business' ? '<span class="tag">Biz</span>' : '') + (e.amount < 0 ? '<span class="tag">Refund</span>' : '');
+  return `<div class="ent" data-id="${esc(e.id)}" role="button"><div><div>${esc(e.category)}${biz}${e.note ? ' <span class="sub">· ' + esc(e.note.length > 38 ? e.note.slice(0, 38) + '…' : e.note) + '</span>' : ''}</div><div class="m">${esc(e.method)} · ${esc(e.who)}${e.dirty ? ' · waiting to sync' : ''}</div>${e.rej && !e.deleted ? '<div class="m" style="color:#b3261e"><b>Not saved:</b> ' + esc(e.rej) + '</div>' : ''}${isSec() && !secMine(e) ? '<div class="m"><span class="tag">View only</span>' + (secFlagOf(e) ? ' <span class="tag">⚑ Flagged</span>' : '') + '</div>' : ''}</div><div class="a">${inr(e.amount)}</div></div>`;
 }
 function recentMini() {
   const r = live().sort((a, b) => b.created - a.created).slice(0, 4);
@@ -754,16 +911,39 @@ function renderList() { const l = $('lst'); if (l) l.innerHTML = listHtml(); }
 function openEdit(id, keep) {
   if (!keep) {
     const e = S.entries[id]; if (!e) return;
-    U.edit = Object.assign({}, e, { amount: String(e.amount), scope: normScope(e.scope), hints: [], assumedMethod: false });
+    if (isSec() && (!secMine(e) || secClosed(ymOfIso(e.date)))) { openView(id); return; }
+    U.edit = Object.assign({}, e, { amount: String(Math.abs(e.amount)), isRefund: e.amount < 0, scope: normScope(e.scope), hints: [], assumedMethod: false });
   }
   const d = U.edit;
-  openModal(`<h2>Edit expense</h2>${draftHtml('e', 0, d)}<div class="row between" style="margin-top:8px"><button class="btn danger" data-id="${esc(d.id)}" onclick="delEntry(this.dataset.id)">Delete</button><div class="row"><button class="btn" onclick="closeModal()">Cancel</button><button class="btn primary" onclick="saveEdit()">Save</button></div></div>`);
+  openModal(`<h2>Edit expense</h2>${draftHtml('e', 0, d)}<label class="chk"><input type="checkbox" ${d.isRefund ? 'checked' : ''} onchange="dset('e',0,'isRefund',this.checked,1)"> Refund / credit</label><div class="row between" style="margin-top:8px"><button class="btn danger" data-id="${esc(d.id)}" onclick="delEntry(this.dataset.id)">Delete</button><div class="row"><button class="btn" onclick="closeModal()">Cancel</button><button class="btn primary" onclick="saveEdit()">Save</button></div></div>`);
+}
+function openView(id) {
+  const e = S.entries[id]; if (!e) return;
+  const ym = ymOfIso(e.date), closed = secClosed(ym), fl = secFlagOf(e), mine = secMine(e);
+  const why = closed ? ymLabel(ym) + ' is closed, so this entry cannot be changed.' : (mine ? '' : 'This entry was added by the owner. You can flag it for review, not change it.');
+  openModal(`<h2>Expense (view only)</h2>
+    <div class="kv"><span>Amount</span><b>${inr(e.amount)}</b></div><div class="kv"><span>Date</span><b>${esc(e.date)}</b></div>
+    <div class="kv"><span>What for</span><b>${esc(e.category)}</b></div><div class="kv"><span>Paid by</span><b>${esc(e.method)}</b></div>
+    <div class="kv"><span>Book</span><b>${esc(normScope(e.scope))}</b></div>${e.note ? '<div class="kv"><span>Note</span><b>' + esc(e.note) + '</b></div>' : ''}
+    <p class="sub">${esc(why)}</p>
+    ${fl ? '<div class="note warn"><b>Flagged for owner:</b> ' + esc(fl.note) + (fl.open ? '' : ' (resolved)') + '</div>' : ''}
+    ${closed ? '' : '<label>Flag for owner<input class="in" id="flagNote" maxlength="200" placeholder="What should the owner look at?" value="' + esc(fl ? fl.note : '') + '"></label><button class="btn primary" data-id="' + esc(e.id) + '" onclick="secFlag(this.dataset.id)">' + (fl ? 'Update flag' : 'Flag for owner') + '</button>'}
+    <div class="row" style="margin-top:12px"><button class="btn" onclick="closeModal()">Close</button></div>`);
+}
+function secFlag(id) {
+  const e = S.entries[id]; if (!e) return;
+  const r = window.CloseCore && window.CloseCore.flagEntry ? window.CloseCore.flagEntry(id, ymOfIso(e.date), ($('flagNote') || {}).value) : { ok: false, error: 'Books is not available.' };
+  if (!r.ok) { toast(r.error || 'Could not flag.'); return; }
+  closeModal(); render(); toast('Flagged for the owner.');
 }
 function saveEdit() {
   const d = U.edit, m = missing(d);
   if (m.length) { toast('Still needed: ' + m.join(', ')); return; }
+  guardSave([d], () => saveEditReal(d));
+}
+function saveEditReal(d) {
   const e = S.entries[d.id]; if (!e) return;
-  Object.assign(e, { date: d.date, amount: Math.round(num(d.amount) * 100) / 100, category: d.category, method: d.method, who: d.who, note: (d.note || '').trim(), scope: normScope(d.scope), updated: Date.now(), dirty: true });
+  Object.assign(e, { date: d.date, amount: signedAmt(d), category: d.category, method: d.method, who: isSec() ? e.who : d.who, note: (d.note || '').trim(), scope: normScope(d.scope), updated: Date.now(), dirty: true });
   closeModal(); saveNow(); schedSync(); render(); toast('Updated');
 }
 function delEntry(id) {
@@ -790,7 +970,19 @@ function vSummary() {
 }
 
 /* ====================== Settings tab ====================== */
+function vSettingsSec() {
+  const c = S.cfg;
+  return `<div class="panel"><h2>You</h2><p>Signed in as <b>${esc(S.me)}</b> (assistant). You can add card expenses and Business expenses, and prepare the month's books for the owner.</p></div>
+  <div class="panel"><h2>Sheet connection</h2><div class="kv"><span>Status</span><b>${esc(U.err ? (/passcode/i.test(U.err) ? 'Wrong passcode' : /Offline/i.test(U.err) ? 'Offline' : 'Sync issue') : U.syncing ? 'Syncing…' : 'Connected')}</b></div><div class="kv"><span>Waiting to sync</span><b>${pending()}</b></div><div class="kv"><span>Last sync</span><b>${S.lastSync ? ago(S.lastSync) : 'never'}</b></div>
+    ${c.url ? '<div class="row" style="margin-top:10px"><button class="btn" onclick="sync(true)">Sync now</button></div>' : ''}
+    <p class="sub">To change the connection, ask the owner for a new assistant link and open it on this phone.</p></div>
+  <div class="panel"><h2>Help and updates</h2><div class="row" style="flex-wrap:wrap"><button class="btn" id="chkUpd" onclick="checkUpdates()">Check for updates</button></div>
+    ${U.swWait ? '<p><button class="btn primary" id="updNow" onclick="applyUpdate()">Update app now</button></p>' : ''}
+    <h3>Install on this phone</h3>${isInstalled() ? '<p class="sub">Already installed on this phone.</p>' : (U.install && detectPlatform().startsWith('android') ? '<button class="btn primary" onclick="installApp()">Install app</button>' : '') + installSteps(detectPlatform()) + platformPicker()}
+    <p class="sub">Version ${VERSION}</p></div>`;
+}
 function vSettings() {
+  if (isSec()) return vSettingsSec();
   const c = S.cfg, ppl = L().people.map(p => p.n), learnedN = Object.keys(S.learn || {}).length;
   return `<div class="panel"><h2>You</h2><label>This phone belongs to<select class="in" onchange="S.me=this.value;saveNow();render()">${opt(withCur(ppl, S.me), S.me, 'Choose…')}</select></label>
   <p class="sub">New expenses are saved under this name unless you pick someone else.</p>
@@ -803,13 +995,18 @@ function vSettings() {
     <label>Connector address (from Google Apps Script)<input class="in" id="cfgUrl" value="${esc(c.url)}" placeholder="https://script.google.com/macros/s/…/exec" autocapitalize="off" autocorrect="off"></label>
     <label style="margin-top:8px">Passcode<input class="in" id="cfgKey" type="password" value="${esc(c.key)}" autocapitalize="off" autocorrect="off"></label>
     <div class="row" style="margin-top:10px"><button class="btn primary" onclick="saveCfg()">Save and test</button>${c.url ? '<button class="btn" onclick="sync(true)">Sync now</button>' : ''}</div>
-    ${c.url ? `<h3>Add another phone</h3><p class="sub">Send this link to the other phone. It contains the passcode, so send it only to family and delete the message after they connect.</p><div class="row"><button class="btn" onclick="shareLink()">Share setup link</button></div>` : ''}
+    ${c.url ? `<h3>Add another phone</h3><p class="sub">Send this link to the other phone. It contains the passcode, so send it only to family and delete the message after they connect.</p><div class="row"><button class="btn" onclick="shareLink()">Share setup link</button></div>
+    <h3>Add your assistant</h3><p class="sub">Your assistant gets a separate link and a separate passcode, and sees only card expenses and Business expenses in open months. Enter the assistant passcode you set in the connector (never your own passcode).</p>
+    <label>Assistant passcode<input class="in" id="secKey" type="password" autocapitalize="off" autocorrect="off"></label>
+    <div class="row" style="margin-top:8px"><button class="btn" id="secLinkBtn" onclick="shareSecLink()">Share assistant link</button></div>` : ''}
   </div>
   <div class="panel"><h2>Your lists</h2><p class="sub">Words you add here are what the typed entry understands. Add the words your family really uses, in English or Hindi.</p>
     <div class="row" style="flex-wrap:wrap"><button class="btn" onclick="editList('categories')">Categories</button><button class="btn" onclick="editList('methods')">Cards and payment methods</button><button class="btn" onclick="editList('people')">People</button><button class="btn" onclick="viewLearned()">Learned words (${learnedN})</button></div></div>
   <div class="panel"><h2>Your data</h2><div class="row" style="flex-wrap:wrap"><button class="btn" onclick="exportCsv()">Download as spreadsheet (CSV)</button><button class="btn" onclick="exportJson()">Backup file</button><label class="btn" style="margin:0">Restore backup<input type="file" accept=".json,application/json" style="display:none" onchange="importJson(this)"></label></div>
     <p class="sub">Once synced, your Google Sheet is also a full copy of every expense.</p></div>
-  <div class="panel"><h2>Install on this phone</h2>${U.swWait ? '<p><button class="btn primary" id="updNow" onclick="applyUpdate()">Update app now</button></p>' : ''}${U.install ? '<button class="btn primary" onclick="installApp()">Install app</button>' : '<p class="sub"><b>iPhone:</b> open this page in Safari, tap Share, then Add to Home Screen.<br><b>Android:</b> open in Chrome, tap the menu, then Install app (or Add to Home screen).</p>'}
+  <div class="panel"><h2>Help and updates</h2><div class="row" style="flex-wrap:wrap"><button class="btn primary" id="tourBtn" onclick="startTour(true)">Take the tour</button><button class="btn" id="chkUpd" onclick="checkUpdates()">Check for updates</button></div>
+    ${U.swWait ? '<p><button class="btn primary" id="updNow" onclick="applyUpdate()">Update app now</button></p>' : ''}
+    <h3>Install on this phone</h3>${isInstalled() ? '<p class="sub">Already installed on this phone.</p>' : (U.install && detectPlatform().startsWith('android') ? '<button class="btn primary" onclick="installApp()">Install app</button>' : '') + installSteps(detectPlatform()) + platformPicker()}
     <p class="sub">Version ${VERSION}</p></div>`;
 }
 function viewLearned() {
@@ -825,8 +1022,12 @@ async function saveCfg() {
   const url = $('cfgUrl').value.trim(), key = $('cfgKey').value.trim();
   if (!/^https:\/\/script\.google\.com\/.+\/exec$|^https?:\/\/(localhost|127\.0\.0\.1)/.test(url)) { toast('That does not look like the connector address. It starts with https://script.google.com and ends with /exec'); return; }
   if (!key) { toast('Enter the passcode.'); return; }
+  const prev = S.cfg;
   S.cfg = { url, key };
-  try { await api({ action: 'ping' }); } catch (e) { U.err = e.message; saveNow(); render(); toast('Could not connect: ' + e.message); return; }
+  try {
+    const pr = await api({ action: 'ping' });
+    if ((pr.role === 'secretary') !== isSec()) { S.cfg = prev; saveNow(); render(); toast(isSec() ? 'That is the owner passcode. This phone is the assistant phone.' : 'That is the assistant passcode. Use the owner passcode here.'); return; }
+  } catch (e) { U.err = e.message; saveNow(); render(); toast('Could not connect: ' + e.message); return; }
   U.err = ''; S.cursor = 0; if (S.setup) { S.listsFirst = true; S.lists.dirty = false; } saveNow(); toast('Connected. Syncing…'); await sync(true); render();
 }
 function shareLink() {
@@ -836,8 +1037,21 @@ function shareLink() {
   else if (navigator.clipboard) navigator.clipboard.writeText(link).then(() => toast('Link copied. Send it to the other phone and delete the message after connecting.'), () => prompt('Copy this link', link));
   else prompt('Copy this link', link);
 }
+async function shareSecLink() {
+  const k = (($('secKey') || {}).value || '').trim();
+  if (!k) { toast('Enter the assistant passcode first.'); return; }
+  if (k === S.cfg.key) { toast('That is your own passcode. Use the separate assistant passcode.'); return; }
+  let r;
+  try { r = await api({ action: 'ping', key: k }); } catch (e) { toast('Could not check the assistant passcode: ' + e.message); return; }
+  if (r.role !== 'secretary') { toast('That passcode does not belong to the assistant. Check it in the connector settings.'); return; }
+  const p = btoa(unescape(encodeURIComponent(JSON.stringify({ u: S.cfg.url, k, r: 's' }))));
+  const link = location.origin + location.pathname + '#cfg=' + encodeURIComponent(p);
+  if (navigator.share) navigator.share({ title: 'Kharcha assistant', text: 'Open this on your phone to connect (delete this message after connecting):', url: link }).catch(() => {});
+  else if (navigator.clipboard) navigator.clipboard.writeText(link).then(() => toast('Assistant link copied. Send it to the assistant and delete the message after connecting.'), () => prompt('Copy this link', link));
+  else prompt('Copy this link', link);
+}
 function installApp() { if (U.install) { U.install.prompt(); U.install = null; render(); } }
-window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); U.install = e; if (U.tab === 'settings') render(); });
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); U.install = e; if (U.tab === 'settings' || (U.tab === 'add' && !(document.activeElement && /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName)))) render(); });
 
 /* ----- list editor ----- */
 function editList(kind) {
@@ -965,22 +1179,26 @@ function handleCfg(enc) {
   try {
     const o = JSON.parse(decodeURIComponent(escape(atob(decodeURIComponent(enc)))));
     if (!o.u || !o.k) throw new Error('bad');
+    const asSec = o.r === 's';
+    if (asSec !== isSec() && S.setup) { toast(asSec ? 'This is an assistant link. Open it on the assistant\'s phone, not on a phone already set up for the household.' : 'This phone is the assistant phone. Ask the owner for an assistant link.'); render(); return; }
     if (!/^https:\/\/script\.google\.com\/(a\/macros\/[\w.-]+|macros)\/s\/[\w-]+\/exec$|^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?\//.test(o.u)) { toast('That setup link points somewhere that is not a Google Apps Script address, so it was ignored.'); render(); return; }
     if (!confirm('Connect this phone to the household Sheet at ' + new URL(o.u).host + '?\n\nOnly continue if the link came from your own family.')) { render(); return; }
+    if (S.setup && asSec) { S.cfg = { url: o.u, key: o.k }; S.cursor = 0; S.scopeHash = ''; saveNow(); render(); toast('Connected. Syncing…'); sync(true); return; }
     if (S.setup) { S.cfg = { url: o.u, key: o.k }; S.cursor = 0; S.listsFirst = true; saveNow(); render(); toast('Connected to the Sheet. Syncing…'); sync(true); return; }
-    S.cfg = { url: o.u, key: o.k }; S.cursor = 0; S.join = true; S.setup = false; saveNow();
+    S.cfg = { url: o.u, key: o.k }; S.cursor = 0; S.join = true; S.setup = false; S.role = asSec ? 'secretary' : ''; S.scopeHash = ''; saveNow();
     U.joinMsg = 'Connecting to the household Sheet…'; render(); joinSync();
   } catch (e) { toast('That setup link could not be read.'); }
 }
 async function joinSync() {
   await sync(false);
   U.joinMsg = U.err ? 'Could not connect: ' + U.err : '';
+  if (isSec() && !U.err && S.lastSync) { S.me = S.secName || 'Assistant'; S.setup = true; S.join = false; saveNow(); render(); toast('Welcome, ' + S.me); return; }
   render();
 }
 function vJoin() {
   const ppl = L().people.map(p => p.n);
   if (U.syncing || (!U.err && !S.lastSync)) return `<div class="panel"><h2>Connecting…</h2><p class="sub">${esc(U.joinMsg || 'Getting your household list from the Sheet.')}</p></div>`;
-  if (U.err) return `<div class="panel"><h2>Could not connect</h2><div class="note bad">${esc(U.err)}</div><button class="btn primary" onclick="joinSync()">Try again</button> <button class="btn" onclick="S.join=false;S.cfg={url:'',key:''};render()">Set up without the Sheet</button></div>`;
+  if (U.err) return `<div class="panel"><h2>Could not connect</h2><div class="note bad">${esc(U.err)}</div><button class="btn primary" onclick="joinSync()">Try again</button> <button class="btn" onclick="S.join=false;S.role='';S.cfg={url:'',key:''};render()">Set up without the Sheet</button></div>`;
   if (!ppl.length) return `<div class="panel"><h2>Connected</h2><p class="sub">The Sheet has no household set up yet. Let us create it.</p><button class="btn primary" onclick="S.join=false;render()">Continue</button></div>`;
   return `<div class="panel"><h2>Who is using this phone?</h2><p class="sub">Connected. Expenses already in the Sheet are now here.</p>${chips(ppl, '', 'joinAs')}</div>`;
 }
@@ -988,6 +1206,9 @@ function joinAs(n) { S.me = n; S.setup = true; S.join = false; saveNow(); render
 
 /* ====================== shell ====================== */
 function tabsDef() {
+  if (isSec()) return [{ id: 'add', t: 'Add', i: '➕' }, { id: 'recent', t: 'Recent', i: '🧾' }]
+    .concat(MODULES.filter(m => m.id === 'books').map(m => ({ id: 'm_' + m.id, t: m.label, i: m.icon || '▣' })))
+    .concat([{ id: 'settings', t: 'Settings', i: '⚙️' }]);
   const mods = MODULES.filter(m => !(m.id === 'cards' && S.hideCards));
   return [{ id: 'add', t: 'Add', i: '➕' }, { id: 'recent', t: 'Recent', i: '🧾' }, { id: 'summary', t: 'Summary', i: '📊' }]
     .concat(mods.map(m => ({ id: 'm_' + m.id, t: m.label, i: m.icon || '▣' })))
@@ -1001,7 +1222,8 @@ function render() {
   if (!td.find(t => t.id === U.tab)) U.tab = 'add';
   tabs.innerHTML = td.map(t => `<button class="${t.id === U.tab ? 'on' : ''}" onclick="U.tab='${t.id}';render();scrollTo(0,0)"><span>${t.i}</span>${esc(t.t)}</button>`).join('');
   const mod = MODULES.find(m => 'm_' + m.id === U.tab);
-  view.innerHTML = U.tab === 'add' ? vAdd() : U.tab === 'recent' ? vRecent() : U.tab === 'summary' ? vSummary() : U.tab === 'settings' ? vSettings() : mod ? mod.render(window.Kharcha) : '';
+  const updBar = U.swWait ? '<div class="updbar" id="updBar"><span>App update ready</span><button onclick="applyUpdate()">Refresh</button></div>' : '';
+  view.innerHTML = updBar + (U.tab === 'add' ? vAdd() : U.tab === 'recent' ? vRecent() : U.tab === 'summary' ? vSummary() : U.tab === 'settings' ? vSettings() : mod ? mod.render(window.Kharcha) : '');
   setStatus();
 }
 
@@ -1010,7 +1232,7 @@ document.addEventListener('click', ev => { const el = ev.target.closest && ev.ta
 if (location.hash.startsWith('#cfg=')) {
   const enc = location.hash.slice(5);
   history.replaceState(null, '', location.pathname + location.search);
-  if (!S.setup || !S.cfg.url) handleCfg(enc); else render();
+  if (!S.setup || !S.cfg.url || isSec()) handleCfg(enc); else render();
 } else { render(); if (S.join && S.cfg.url && !S.setup) joinSync(); }
 window.addEventListener('online', () => sync(false));
 document.addEventListener('visibilitychange', () => {
@@ -1020,6 +1242,7 @@ document.addEventListener('visibilitychange', () => {
       if (U.tab === 'add' && !(document.activeElement && /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName))) render();
     }
     sync(false); setStatus();
+    try { if (U.swReg) U.swReg.update().catch(() => {}); } catch (e) { /* offline */ }
   }
 });
 setInterval(() => { if (document.visibilityState === 'visible') sync(false); }, 180000);
@@ -1030,15 +1253,22 @@ if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
   // Reload only after the person tapped "Refresh". A first install also fires controllerchange
   // (the worker claims the page); reloading then would wipe a half-finished onboarding.
   let reloading = false, userClickedUpdate = false;
-  navigator.serviceWorker.addEventListener('controllerchange', () => {
-    if (userClickedUpdate && !reloading) { reloading = true; location.reload(); }
-  });
+  const doReload = () => { if (!reloading) { reloading = true; location.reload(); } };
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (userClickedUpdate) doReload(); });
   navigator.serviceWorker.register('sw.js').then(reg => {
-    window.applyUpdate = () => { if (U.swWait) { userClickedUpdate = true; U.swWait.postMessage({ type: 'SKIP_WAITING' }); } };
+    U.swReg = reg;
+    try { reg.update().catch(() => {}); } catch (e) { /* offline */ }
+    window.applyUpdate = () => {
+      if ((U.form && U.form.amount) || (U.drafts && U.drafts.length)) { if (!confirm('You have an unsaved expense on screen. Refresh now to update?')) return; }
+      const w = U.swWait;
+      if (!w || w.state === 'activated' || w.state === 'redundant') { doReload(); return; }
+      userClickedUpdate = true;
+      try { w.postMessage({ type: 'SKIP_WAITING' }); } catch (e) { doReload(); return; }
+      setTimeout(doReload, 1500);
+    };
     const promptUpdate = w => {
       if (!w) return;
-      U.swWait = w; if (U.tab === 'settings') render();
-      toast('App update ready', () => { userClickedUpdate = true; w.postMessage({ type: 'SKIP_WAITING' }); }, 'Refresh');
+      U.swWait = w; render();
     };
     if (reg.waiting) promptUpdate(reg.waiting);
     reg.addEventListener('updatefound', () => {
@@ -1051,6 +1281,6 @@ if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
   }).catch(() => {});
 }
 </script>
-<script src="merchant-routes.js"></script><script src="card-kb.js"></script><script src="module-cards.js"></script>
+<script src="merchant-routes.js"></script><script src="card-kb.js"></script><script src="module-cards.js"></script><script src="module-close.js"></script><script src="module-budget.js"></script>
 </body>
 </html>
